@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { getServiceTitle } from "@/config/site";
+import { getServiceTitleMap } from "@/lib/site-data";
 import { getPublishedProjectBySlug } from "@/lib/projects";
 
 export const dynamic = "force-dynamic";
@@ -37,13 +37,16 @@ export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {
   const { slug } = await params;
-  const project = await getPublishedProjectBySlug(slug);
+  const [project, serviceTitleMap] = await Promise.all([
+    getPublishedProjectBySlug(slug),
+    getServiceTitleMap(),
+  ]);
 
   if (!project) {
     notFound();
   }
 
-  const serviceTitle = getServiceTitle(project.category);
+  const serviceTitle = serviceTitleMap[project.category] ?? project.category;
 
   return (
     <article className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -107,14 +110,14 @@ export default async function ProjectDetailPage({
               Keni një projekt të ngjashëm?
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-concrete">
-              Dërgoni kërkesën tuaj për vlerësim dhe zgjidhni shërbimin
+              Dërgoni kërkesën tuaj për projekt dhe zgjidhni shërbimin
               përkatës.
             </p>
             <Link
               href={`/kerko-oferte?sherbimi=${project.category}`}
               className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm bg-brick px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
             >
-              <span>Kërko vlerësim</span>
+              <span>Kërko projekt</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

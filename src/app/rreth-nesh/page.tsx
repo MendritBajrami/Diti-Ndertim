@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { SERVICES, getSiteConfig } from "@/config/site";
+import { getActiveServices, getDynamicSiteConfig } from "@/lib/site-data";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Rreth nesh",
@@ -12,8 +14,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AboutPage() {
-  const site = getSiteConfig();
+export default async function AboutPage() {
+  const [site, servicesList] = await Promise.all([
+    getDynamicSiteConfig(),
+    getActiveServices(),
+  ]);
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -60,7 +65,7 @@ export default function AboutPage() {
               renovimet e plota të koordinuara.
             </p>
             <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-              {SERVICES.map((service) => (
+              {servicesList.map((service) => (
                 <li
                   key={service.slug}
                   className="border border-stone-line bg-surface px-4 py-3 text-sm font-medium text-charcoal"
@@ -120,7 +125,7 @@ export default function AboutPage() {
                 href="/kerko-oferte"
                 className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-sm bg-brick px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
               >
-                <span>Kërko vlerësim</span>
+                <span>Kërko projekt</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>

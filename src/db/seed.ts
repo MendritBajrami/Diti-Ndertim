@@ -1,4 +1,4 @@
-import { getDb, isDatabaseConfigured } from "./index";
+﻿import { getDb, isDatabaseConfigured } from "./index";
 import { projects, quoteRequests } from "./schema";
 
 /**
@@ -36,10 +36,11 @@ async function main() {
           "Shembull testues për zhvillim: punime izolimi me lesh guri dhe finiturë fasade. Zëvendësojeni ose fshijeni këtë hyrje nga paneli /admin para publikimit.",
         completionYear: 2025,
         images: [],
-        published: false,
+        operationalStatus: "COMPLETED",
+        publicationStatus: "DRAFT",
       },
       {
-        slug: "demo-renovimi-i-brendshem-banesë",
+        slug: "demo-renovimi-i-brendshem-banese",
         title: "[DEMO] Renovim i brendshëm dhe vendosje pllakash",
         category: "renovime-dhe-pune-ndertimore-te-plota",
         location: "Lokacion testues (DEMO)",
@@ -47,7 +48,8 @@ async function main() {
           "Shembull testues për zhvillim: rikonstruktim i ambienteve të brendshme, gletim, ngjyrosje dhe vendosje pllakash qeramike. Mbajeni të papublikuar në prodhim.",
         completionYear: 2025,
         images: [],
-        published: false,
+        operationalStatus: "COMPLETED",
+        publicationStatus: "DRAFT",
       },
     ])
     .onConflictDoNothing({ target: projects.slug });
@@ -63,7 +65,9 @@ async function main() {
     status: "NEW",
   });
 
-  console.log("Seed-i demo u përfundua me sukses (projektet janë vendosur si të papublikuara).");
+  console.log(
+    "Seed-i demo u përfundua me sukses (projektet janë vendosur si DRAFT/të papublikuara)."
+  );
 }
 
 main().catch((err) => {

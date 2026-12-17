@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { SERVICES, getServiceTitle, getSiteConfig } from "@/config/site";
+import { getSiteConfig } from "@/config/site";
+import { getActiveServices, getServiceTitleMap } from "@/lib/site-data";
 import { getPublishedProjects } from "@/lib/projects";
 import { ArchitecturalFrame } from "@/components/ArchitecturalFrame";
 
@@ -22,9 +23,9 @@ const WORK_STEPS = [
   },
   {
     step: "03",
-    title: "Vlerësimi i punimeve",
+    title: "Vlerësimi dhe plani i punimeve",
     description:
-      "Pas analizimit të kërkesave, përgatitet vlerësimi i qartë mbi bazën e sasisë së punës dhe materialeve të nevojshme.",
+      "Pas analizimit të kërkesave, përgatitet vlerësimi dhe plani i qartë mbi bazën e sasisë së punës dhe materialeve të nevojshme.",
   },
   {
     step: "04",
@@ -36,7 +37,11 @@ const WORK_STEPS = [
 
 export default async function HomePage() {
   const site = getSiteConfig();
-  const recentProjects = await getPublishedProjects(3);
+  const [recentProjects, servicesList, serviceTitleMap] = await Promise.all([
+    getPublishedProjects(3),
+    getActiveServices(),
+    getServiceTitleMap(),
+  ]);
 
   return (
     <>
@@ -63,7 +68,7 @@ export default async function HomePage() {
                   href="/kerko-oferte"
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-sm bg-brick px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
                 >
-                  <span>Kërko vlerësim</span>
+                  <span>Kërko projekt</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
@@ -104,7 +109,7 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-10 grid border-t border-l border-stone-line sm:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map((service) => (
+            {servicesList.map((service) => (
               <article
                 key={service.slug}
                 className="flex flex-col justify-between border-r border-b border-stone-line bg-surface/60 p-6 transition-colors hover:bg-surface sm:p-7"
@@ -184,7 +189,7 @@ export default async function HomePage() {
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-concrete uppercase">
-                          <span>{getServiceTitle(project.category)}</span>
+                          <span>{serviceTitleMap[project.category] ?? project.category}</span>
                           <span aria-hidden="true">·</span>
                           <span>{project.completionYear}</span>
                         </div>
@@ -273,14 +278,14 @@ export default async function HomePage() {
           <div className="flex flex-col justify-between gap-6 border border-stone-line bg-surface p-8 sm:p-10 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.14em] text-brick uppercase">
-                Kërkesë për vlerësim
+                Kërkesë për projekt
               </p>
               <h2 className="mt-2 font-[family-name:var(--font-manrope)] text-2xl font-bold text-charcoal sm:text-3xl">
                 Keni një punë ndërtimore ose renovim në plan?
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-concrete sm:text-base">
                 Dërgoni të dhënat bazë të projektit dhe do të kontaktoheni për
-                hapat e mëtejshëm dhe vlerësimin në terren.
+                hapat e mëtejshëm dhe vizitën në terren.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -288,7 +293,7 @@ export default async function HomePage() {
                 href="/kerko-oferte"
                 className="inline-flex min-h-[46px] items-center justify-center rounded-sm bg-brick px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
               >
-                Kërko vlerësim
+                Kërko projekt
               </Link>
               <Link
                 href="/kontakt"

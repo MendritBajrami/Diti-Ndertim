@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { SERVICES } from "@/config/site";
+import { getActiveServices } from "@/lib/site-data";
 
 export const metadata: Metadata = {
   title: "Shërbimet ndërtimore",
@@ -12,7 +12,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ServicesPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ServicesPage() {
+  const servicesList = await getActiveServices();
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <header className="max-w-3xl border-b border-stone-line pb-10">
@@ -30,7 +33,7 @@ export default function ServicesPage() {
       </header>
 
       <div className="divide-y divide-stone-line">
-        {SERVICES.map((service) => (
+        {servicesList.map((service) => (
           <section
             key={service.slug}
             id={service.slug}
@@ -57,7 +60,7 @@ export default function ServicesPage() {
                     href={`/kerko-oferte?sherbimi=${service.slug}`}
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm bg-brick px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
                   >
-                    <span>Kërko vlerësim për këtë shërbim</span>
+                    <span>Kërko projekt për këtë shërbim</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>

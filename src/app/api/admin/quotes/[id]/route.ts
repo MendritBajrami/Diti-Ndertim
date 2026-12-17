@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { getAdminSession } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { quoteRequests } from "@/db/schema";
 import { quoteStatusSchema } from "@/lib/validation";
@@ -15,9 +15,9 @@ function parseId(raw: string): number | null {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const session = await getAdminSession();
+  const session = await requireRole(["SUPERADMIN", "MENAGJERI"]);
   if (!session) {
-    return NextResponse.json({ error: "Pa autorizim." }, { status: 401 });
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
   }
 
   if (!isDatabaseConfigured()) {
@@ -84,9 +84,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
-  const session = await getAdminSession();
+  const session = await requireRole(["SUPERADMIN"]);
   if (!session) {
-    return NextResponse.json({ error: "Pa autorizim." }, { status: 401 });
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
   }
 
   if (!isDatabaseConfigured()) {

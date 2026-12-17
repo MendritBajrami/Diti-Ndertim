@@ -31,7 +31,7 @@ export default function PrivacyPage() {
             1. Çfarë të dhënash mbledhim
           </h2>
           <p className="mt-2 text-concrete">
-            Kur plotësoni formularin &ldquo;Kërko vlerësim&rdquo;, ne ruajmë
+            Kur plotësoni formularin &ldquo;Kërko projekt&rdquo;, ne ruajmë
             vetëm të dhënat që ju vendosni vetë: emrin, numrin e telefonit,
             qytetin ose lokacionin e objektit, llojin e shërbimit, sipërfaqen
             opsionale dhe përshkrimin e punës.
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           </h2>
           <p className="mt-2 text-concrete">
             Të dhënat tuaja përdoren ekskluzivisht për t&apos;ju kontaktuar dhe
-            për të përgatitur vlerësimin e punimeve ndërtimore. Nuk dërgojmë
+            për të vlerësuar dhe planifikuar punimet ndërtimore. Nuk dërgojmë
             mesazhe promocionale, nuk krijojmë lista marketingu dhe nuk i
             ndajmë të dhënat me palë të treta.
           </p>

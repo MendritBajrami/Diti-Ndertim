@@ -17,7 +17,11 @@ export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  if (pathname?.startsWith("/admin")) {
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/menagjeri") ||
+    pathname?.startsWith("/punetoret")
+  ) {
     return null;
   }
 
@@ -65,7 +69,7 @@ export function Navbar() {
             href="/kerko-oferte"
             className="inline-flex min-h-[40px] items-center justify-center rounded-sm bg-brick px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
           >
-            Kërko vlerësim
+            Kërko projekt
           </Link>
         </nav>
 
@@ -116,7 +120,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="flex min-h-[44px] w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-base font-semibold text-white transition-colors hover:bg-brick-hover"
               >
-                Kërko vlerësim
+                Kërko projekt
               </Link>
             </li>
           </ul>

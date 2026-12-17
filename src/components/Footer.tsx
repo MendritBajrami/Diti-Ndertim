@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { SERVICES, getSiteConfig } from "@/config/site";
+import { getActiveServices, getDynamicSiteConfig } from "@/lib/site-data";
 
-export function Footer() {
-  const site = getSiteConfig();
+export async function Footer() {
+  const [site, servicesList] = await Promise.all([
+    getDynamicSiteConfig(),
+    getActiveServices(),
+  ]);
   const { contact } = site;
   const hasQuickMobileBar = Boolean(contact.phoneHref || contact.whatsappHref);
 
@@ -32,7 +35,7 @@ export function Footer() {
               Shërbimet
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {SERVICES.map((service) => (
+              {servicesList.map((service) => (
                 <li key={service.slug}>
                   <Link
                     href={`/sherbimet#${service.slug}`}
@@ -104,7 +107,7 @@ export function Footer() {
                 Rreth nesh
               </Link>
               <Link href="/kerko-oferte" className="text-charcoal hover:text-brick">
-                Kërko vlerësim
+                Kërko projekt
               </Link>
               <Link href="/privatesia" className="text-charcoal hover:text-brick">
                 Privatësia

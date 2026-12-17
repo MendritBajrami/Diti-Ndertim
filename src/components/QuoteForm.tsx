@@ -3,17 +3,21 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle } from "lucide-react";
-import { SERVICES } from "@/config/site";
+import { SERVICES, type ServiceItem } from "@/config/site";
 import { quoteRequestSchema } from "@/lib/validation";
 
 interface QuoteFormProps {
   defaultService?: string;
+  services?: ServiceItem[];
 }
 
 type FieldErrors = Partial<Record<string, string>>;
 
-export function QuoteForm({ defaultService = "" }: QuoteFormProps) {
-  const validDefault = SERVICES.some((s) => s.slug === defaultService)
+export function QuoteForm({
+  defaultService = "",
+  services = SERVICES,
+}: QuoteFormProps) {
+  const validDefault = services.some((s) => s.slug === defaultService)
     ? defaultService
     : "";
 
@@ -118,7 +122,7 @@ export function QuoteForm({ defaultService = "" }: QuoteFormProps) {
               Kërkesa u dërgua me sukses
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-concrete">
-              Faleminderit. Kërkesa juaj për vlerësim u regjistrua dhe do të
+              Faleminderit. Kërkesa juaj për projekt u regjistrua dhe do të
               shqyrtohet nga përgjegjësi i kompanisë për t&apos;ju kontaktuar
               në numrin e dhënë.
             </p>
@@ -285,7 +289,7 @@ export function QuoteForm({ defaultService = "" }: QuoteFormProps) {
             className="mt-1.5 block min-h-[44px] w-full rounded-sm border border-stone-line bg-white px-3.5 py-2 text-sm text-charcoal"
           >
             <option value="">Zgjidhni shërbimin...</option>
-            {SERVICES.map((service) => (
+            {services.map((service) => (
               <option key={service.slug} value={service.slug}>
                 {service.title}
               </option>
@@ -381,7 +385,7 @@ export function QuoteForm({ defaultService = "" }: QuoteFormProps) {
           disabled={submitting}
           className="inline-flex min-h-[46px] w-full items-center justify-center rounded-sm bg-brick px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brick-hover disabled:cursor-not-allowed disabled:opacity-65 sm:w-auto"
         >
-          {submitting ? "Duke dërguar kërkesën..." : "Dërgo kërkesën për vlerësim"}
+          {submitting ? "Duke dërguar kërkesën..." : "Dërgo kërkesën: Kërko projekt"}
         </button>
       </div>
     </form>

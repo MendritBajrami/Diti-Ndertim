@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { projects } from "@/db/schema";
 import { projectSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  const session = await getAdminSession();
+  const session = await requireRole(["SUPERADMIN", "MENAGJERI"]);
   if (!session) {
-    return NextResponse.json({ error: "Pa autorizim." }, { status: 401 });
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
   }
 
   if (!isDatabaseConfigured()) {
@@ -42,6 +42,18 @@ export async function POST(request: Request) {
     );
   }
 
+  // Vetëm SUPERADMIN mund të publikojë ose arkivojë direkt
+  if (
+    session.role !== "SUPERADMIN" &&
+    (parsed.data.publicationStatus === "PUBLISHED" ||
+      parsed.data.publicationStatus === "ARCHIVED")
+  ) {
+    return NextResponse.json(
+      { error: "Vetëm Superadmini mund ta publikojë projektin." },
+      { status: 403 }
+    );
+  }
+
   try {
     const db = getDb();
     const created = await db
@@ -54,7 +66,8 @@ export async function POST(request: Request) {
         description: parsed.data.description,
         completionYear: parsed.data.completionYear,
         images: parsed.data.images,
-        published: parsed.data.published,
+        operationalStatus: parsed.data.operationalStatus,
+        publicationStatus: parsed.data.publicationStatus,
       })
       .returning();
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPublishedProjects } from "@/lib/projects";
+import { getActiveServices } from "@/lib/site-data";
 import { ProjectsGallery } from "@/components/ProjectsGallery";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectsPage() {
-  const publishedProjects = await getPublishedProjects();
+  const [publishedProjects, servicesList] = await Promise.all([
+    getPublishedProjects(),
+    getActiveServices(),
+  ]);
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -31,7 +35,7 @@ export default async function ProjectsPage() {
         </p>
       </header>
 
-      <ProjectsGallery projects={publishedProjects} />
+      <ProjectsGallery projects={publishedProjects} services={servicesList} />
     </div>
   );
 }

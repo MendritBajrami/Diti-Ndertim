@@ -4,25 +4,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Phone, MessageSquare } from "lucide-react";
 
-/**
- * Shfaqet në mobile VETËM kur janë konfiguruar të dhëna reale kontakti (telefon ose WhatsApp),
- * në mënyrë që të mos krijohen lidhje jo-funksionale ose të rreme.
- */
-export function MobileQuickBar() {
-  const pathname = usePathname();
-  const phone = process.env.NEXT_PUBLIC_COMPANY_PHONE?.trim();
-  const whatsapp = process.env.NEXT_PUBLIC_COMPANY_WHATSAPP?.trim();
+interface MobileQuickBarProps {
+  phoneHref: string | null;
+  whatsappHref: string | null;
+}
 
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/kerko-oferte")) {
+export function MobileQuickBar({
+  phoneHref,
+  whatsappHref,
+}: MobileQuickBarProps) {
+  const pathname = usePathname();
+
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/menagjeri") ||
+    pathname?.startsWith("/punetoret") ||
+    pathname?.startsWith("/kerko-oferte")
+  ) {
     return null;
   }
-
-  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : null;
-  const whatsappDigits = whatsapp ? whatsapp.replace(/[^\d]/g, "") : null;
-  const whatsappHref =
-    whatsappDigits && whatsappDigits.length >= 6
-      ? `https://wa.me/${whatsappDigits}`
-      : null;
 
   if (!phoneHref && !whatsappHref) {
     return null;
@@ -58,7 +58,7 @@ export function MobileQuickBar() {
           href="/kerko-oferte"
           className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-sm bg-brick px-3 text-sm font-semibold text-white hover:bg-brick-hover"
         >
-          Vlerësim
+          Kërko projekt
         </Link>
       </div>
     </div>

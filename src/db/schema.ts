@@ -9,7 +9,16 @@ import {
   timestamp,
   jsonb,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+
+export const userRoleEnum = pgEnum("user_role", [
+  "SUPERADMIN",
+  "MENAGJERI",
+  "PUNETORET",
+]);
+
+export type UserRole = (typeof userRoleEnum.enumValues)[number];
 
 export const quoteStatusEnum = pgEnum("quote_status", [
   "NEW",
@@ -20,11 +29,115 @@ export const quoteStatusEnum = pgEnum("quote_status", [
 
 export type QuoteStatus = (typeof quoteStatusEnum.enumValues)[number];
 
+export const projectOperationalStatusEnum = pgEnum(
+  "project_operational_status",
+  ["PLANNED", "ACTIVE", "ON_HOLD", "READY_FOR_REVIEW", "COMPLETED"]
+);
+
+export type ProjectOperationalStatus =
+  (typeof projectOperationalStatusEnum.enumValues)[number];
+
+export const projectPublicationStatusEnum = pgEnum(
+  "project_publication_status",
+  ["DRAFT", "PENDING_REVIEW", "PUBLISHED", "ARCHIVED"]
+);
+
+export type ProjectPublicationStatus =
+  (typeof projectPublicationStatusEnum.enumValues)[number];
+
+export const taskStatusEnum = pgEnum("task_status", [
+  "TODO",
+  "IN_PROGRESS",
+  "READY_FOR_REVIEW",
+  "DONE",
+]);
+
+export type TaskStatus = (typeof taskStatusEnum.enumValues)[number];
+
+export const updateTypeEnum = pgEnum("update_type", [
+  "DAILY_REPORT",
+  "BLOCKER",
+  "MATERIAL_REQUEST",
+  "MANAGER_NOTE",
+]);
+
+export type UpdateType = (typeof updateTypeEnum.enumValues)[number];
+
 export interface ProjectImage {
   url: string;
   alt: string;
   isIllustration?: boolean;
 }
+
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 160 }).notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    role: userRoleEnum("role").notNull(),
+    active: boolean("active").default(true).notNull(),
+    sessionVersion: integer("session_version").default(1).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("users_role_idx").on(table.role),
+    index("users_active_idx").on(table.active),
+  ]
+);
+
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  phone: varchar("phone", { length: 60 }),
+  whatsapp: varchar("whatsapp", { length: 60 }),
+  email: varchar("email", { length: 160 }),
+  location: varchar("location", { length: 200 }),
+  serviceAreas: varchar("service_areas", { length: 240 }),
+  hours: varchar("hours", { length: 160 }),
+  mapsUrl: varchar("maps_url", { length: 400 }),
+  updatedById: integer("updated_by_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export type SiteSettings = typeof siteSettings.$inferSelect;
+
+export const services = pgTable(
+  "services",
+  {
+    id: serial("id").primaryKey(),
+    code: varchar("code", { length: 10 }).notNull(),
+    slug: varchar("slug", { length: 100 }).notNull().unique(),
+    title: varchar("title", { length: 140 }).notNull(),
+    shortDescription: text("short_description").notNull(),
+    fullDescription: text("full_description").notNull(),
+    scope: jsonb("scope").$type<string[]>().default([]).notNull(),
+    suitableFor: text("suitable_for").notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    active: boolean("active").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("services_active_sort_idx").on(table.active, table.sortOrder)]
+);
+
+export type ServiceRecord = typeof services.$inferSelect;
 
 export const quoteRequests = pgTable(
   "quote_requests",
@@ -64,7 +177,12 @@ export const projects = pgTable(
     description: text("description").notNull(),
     completionYear: integer("completion_year").notNull(),
     images: jsonb("images").$type<ProjectImage[]>().default([]).notNull(),
-    published: boolean("published").default(false).notNull(),
+    operationalStatus: projectOperationalStatusEnum("operational_status")
+      .default("PLANNED")
+      .notNull(),
+    publicationStatus: projectPublicationStatusEnum("publication_status")
+      .default("DRAFT")
+      .notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -73,7 +191,8 @@ export const projects = pgTable(
       .notNull(),
   },
   (table) => [
-    index("projects_published_idx").on(table.published),
+    index("projects_publication_idx").on(table.publicationStatus),
+    index("projects_operational_idx").on(table.operationalStatus),
     index("projects_category_idx").on(table.category),
     index("projects_year_idx").on(table.completionYear),
   ]
@@ -81,3 +200,97 @@ export const projects = pgTable(
 
 export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
+
+export const projectAssignments = pgTable(
+  "project_assignments",
+  {
+    id: serial("id").primaryKey(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    workerId: integer("worker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    assignedById: integer("assigned_by_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    active: boolean("active").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("project_assignments_project_worker_idx").on(
+      table.projectId,
+      table.workerId
+    ),
+    index("project_assignments_worker_active_idx").on(
+      table.workerId,
+      table.active
+    ),
+  ]
+);
+
+export type ProjectAssignment = typeof projectAssignments.$inferSelect;
+
+export const projectTasks = pgTable(
+  "project_tasks",
+  {
+    id: serial("id").primaryKey(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    title: varchar("title", { length: 160 }).notNull(),
+    description: text("description").notNull(),
+    status: taskStatusEnum("status").default("TODO").notNull(),
+    assignedToId: integer("assigned_to_id").references(() => users.id, {
+      onDelete: "restrict",
+    }),
+    createdById: integer("created_by_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("project_tasks_project_idx").on(table.projectId),
+    index("project_tasks_assigned_idx").on(table.assignedToId),
+  ]
+);
+
+export type ProjectTask = typeof projectTasks.$inferSelect;
+
+export const projectUpdates = pgTable(
+  "project_updates",
+  {
+    id: serial("id").primaryKey(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    taskId: integer("task_id").references(() => projectTasks.id, {
+      onDelete: "set null",
+    }),
+    authorId: integer("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    type: updateTypeEnum("type").notNull(),
+    content: text("content").notNull(),
+    images: jsonb("images").$type<ProjectImage[]>().default([]).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("project_updates_project_idx").on(table.projectId),
+    index("project_updates_created_idx").on(table.createdAt),
+  ]
+);
+
+export type ProjectUpdate = typeof projectUpdates.$inferSelect;

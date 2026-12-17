@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Manrope, Inter } from "next/font/google";
 import "./globals.css";
 import { getSiteConfig } from "@/config/site";
+import { getDynamicSiteConfig } from "@/lib/site-data";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { MobileQuickBar } from "@/components/MobileQuickBar";
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
     siteName: "Diti Ndërtim",
     title: "Diti Ndërtim — Punime ndërtimore dhe renovime",
     description:
-      "Shërbime profesionale ndërtimore dhe renovime nën përgjegjësinë e Safet Bajramit. Kërkoni vlerësim për projektin tuaj.",
+      "Shërbime profesionale ndërtimore dhe renovime nën përgjegjësinë e Safet Bajramit. Kërkoni projektin tuaj te Diti Ndërtim.",
   },
   robots: {
     index: true,
@@ -48,11 +49,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const dynamicSite = await getDynamicSiteConfig();
   return (
     <html
       lang="sq"
@@ -70,7 +72,10 @@ export default function RootLayout({
           {children}
         </main>
         <Footer />
-        <MobileQuickBar />
+        <MobileQuickBar
+          phoneHref={dynamicSite.contact.phoneHref}
+          whatsappHref={dynamicSite.contact.whatsappHref}
+        />
       </body>
     </html>
   );

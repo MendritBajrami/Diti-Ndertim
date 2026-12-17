@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: true,
-        message: "Kërkesa juaj për vlerësim u dërgua me sukses.",
+        message: "Kërkesa juaj për projekt u dërgua me sukses.",
       },
       { status: 201 }
     );

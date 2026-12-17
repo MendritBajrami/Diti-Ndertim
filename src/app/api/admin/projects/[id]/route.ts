@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { getAdminSession } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { projects } from "@/db/schema";
-import { projectSchema } from "@/lib/validation";
+import {
+  projectOperationalStatusSchema,
+  projectPublicationStatusSchema,
+  projectSchema,
+} from "@/lib/validation";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -15,9 +19,9 @@ function parseId(raw: string): number | null {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const session = await getAdminSession();
+  const session = await requireRole(["SUPERADMIN", "MENAGJERI"]);
   if (!session) {
-    return NextResponse.json({ error: "Pa autorizim." }, { status: 401 });
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
   }
 
   if (!isDatabaseConfigured()) {
@@ -48,32 +52,77 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const db = getDb();
 
-  // Lejo ndryshim të shpejtë vetëm të statusit `published`
+  // Ndryshim i shpejtë i statusit të publikimit — VETËM SUPERADMIN
   if (
     Object.keys(body).length === 1 &&
-    typeof body.published === "boolean"
+    typeof body.publicationStatus === "string"
   ) {
-    try {
-      const updated = await db
-        .update(projects)
-        .set({ published: body.published, updatedAt: new Date() })
-        .where(eq(projects.id, numericId))
-        .returning();
-
-      if (updated.length === 0) {
-        return NextResponse.json(
-          { error: "Projekti nuk u gjet." },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json({ ok: true, project: updated[0] });
-    } catch {
+    const pubParsed = projectPublicationStatusSchema.safeParse(
+      body.publicationStatus
+    );
+    if (!pubParsed.success) {
       return NextResponse.json(
-        { error: "Gabim gjatë përditësimit të statusit." },
-        { status: 500 }
+        { error: "Statusi i publikimit nuk është i vlefshëm." },
+        { status: 400 }
       );
     }
+
+    if (
+      session.role !== "SUPERADMIN" &&
+      pubParsed.data !== "PENDING_REVIEW" &&
+      pubParsed.data !== "DRAFT"
+    ) {
+      return NextResponse.json(
+        { error: "Vetëm Superadmini mund të publikojë ose arkivojë projekte." },
+        { status: 403 }
+      );
+    }
+
+    const updated = await db
+      .update(projects)
+      .set({ publicationStatus: pubParsed.data, updatedAt: new Date() })
+      .where(eq(projects.id, numericId))
+      .returning();
+
+    if (updated.length === 0) {
+      return NextResponse.json(
+        { error: "Projekti nuk u gjet." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ ok: true, project: updated[0] });
+  }
+
+  // Ndryshim i shpejtë i statusit operacional — SUPERADMIN ose MENAGJERI
+  if (
+    Object.keys(body).length === 1 &&
+    typeof body.operationalStatus === "string"
+  ) {
+    const opParsed = projectOperationalStatusSchema.safeParse(
+      body.operationalStatus
+    );
+    if (!opParsed.success) {
+      return NextResponse.json(
+        { error: "Statusi operacional nuk është i vlefshëm." },
+        { status: 400 }
+      );
+    }
+
+    const updated = await db
+      .update(projects)
+      .set({ operationalStatus: opParsed.data, updatedAt: new Date() })
+      .where(eq(projects.id, numericId))
+      .returning();
+
+    if (updated.length === 0) {
+      return NextResponse.json(
+        { error: "Projekti nuk u gjet." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ ok: true, project: updated[0] });
   }
 
   const parsed = projectSchema.safeParse(body);
@@ -91,6 +140,17 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
+  if (
+    session.role !== "SUPERADMIN" &&
+    (parsed.data.publicationStatus === "PUBLISHED" ||
+      parsed.data.publicationStatus === "ARCHIVED")
+  ) {
+    return NextResponse.json(
+      { error: "Vetëm Superadmini mund të publikojë ose arkivojë projekte." },
+      { status: 403 }
+    );
+  }
+
   try {
     const updated = await db
       .update(projects)
@@ -102,7 +162,8 @@ export async function PATCH(request: Request, context: RouteContext) {
         description: parsed.data.description,
         completionYear: parsed.data.completionYear,
         images: parsed.data.images,
-        published: parsed.data.published,
+        operationalStatus: parsed.data.operationalStatus,
+        publicationStatus: parsed.data.publicationStatus,
         updatedAt: new Date(),
       })
       .where(eq(projects.id, numericId))
@@ -126,9 +187,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
-  const session = await getAdminSession();
+  const session = await requireRole(["SUPERADMIN"]);
   if (!session) {
-    return NextResponse.json({ error: "Pa autorizim." }, { status: 401 });
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
   }
 
   if (!isDatabaseConfigured()) {

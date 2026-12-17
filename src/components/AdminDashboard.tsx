@@ -1,29 +1,24 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  LogOut,
-  Plus,
-  Trash2,
-  Eye,
-  EyeOff,
-  Pencil,
-  ExternalLink,
-} from "lucide-react";
-import { SERVICES, getServiceTitle } from "@/config/site";
+import { Plus, Trash2, Eye, EyeOff, Pencil } from "lucide-react";
+import { type ServiceItem } from "@/config/site";
+import { PortalHeader } from "@/components/PortalHeader";
 import type {
   Project,
   ProjectImage,
+  ProjectOperationalStatus,
+  ProjectPublicationStatus,
   QuoteRequest,
   QuoteStatus,
 } from "@/db/schema";
 
 interface AdminDashboardProps {
-  adminEmail: string;
+  userName: string;
+  userEmail: string;
   initialQuotes: QuoteRequest[];
   initialProjects: Project[];
+  services: ServiceItem[];
   databaseConfigured: boolean;
 }
 
@@ -32,6 +27,21 @@ const STATUS_LABELS: Record<QuoteStatus, string> = {
   CONTACTED: "E kontaktuar",
   QUOTED: "Me ofertë",
   COMPLETED: "E përfunduar",
+};
+
+const OPERATIONAL_LABELS: Record<ProjectOperationalStatus, string> = {
+  PLANNED: "I planifikuar",
+  ACTIVE: "Aktiv",
+  ON_HOLD: "Në pritje",
+  READY_FOR_REVIEW: "Gati për kontroll",
+  COMPLETED: "I përfunduar",
+};
+
+const PUBLICATION_LABELS: Record<ProjectPublicationStatus, string> = {
+  DRAFT: "Draft",
+  PENDING_REVIEW: "Në shqyrtim",
+  PUBLISHED: "I publikuar",
+  ARCHIVED: "I arkivuar",
 };
 
 function slugify(input: string): string {
@@ -45,12 +55,13 @@ function slugify(input: string): string {
 }
 
 export function AdminDashboard({
-  adminEmail,
+  userName,
+  userEmail,
   initialQuotes,
   initialProjects,
+  services,
   databaseConfigured,
 }: AdminDashboardProps) {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"quotes" | "projects">("quotes");
 
   const [quotes, setQuotes] = useState<QuoteRequest[]>(initialQuotes);
@@ -67,24 +78,32 @@ export function AdminDashboard({
     number | null
   >(null);
 
-  // Fushat e formularit të projektit
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
-  const [category, setCategory] = useState(SERVICES[0]?.slug ?? "");
+  const [category, setCategory] = useState(services[0]?.slug ?? "");
   const [location, setLocation] = useState("");
   const [completionYear, setCompletionYear] = useState(
     String(new Date().getFullYear())
   );
   const [description, setDescription] = useState("");
-  const [published, setPublished] = useState(false);
+  const [operationalStatus, setOperationalStatus] =
+    useState<ProjectOperationalStatus>("PLANNED");
+  const [publicationStatus, setPublicationStatus] =
+    useState<ProjectPublicationStatus>("DRAFT");
   const [images, setImages] = useState<ProjectImage[]>([]);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const serviceTitleMap = Object.fromEntries(
+    services.map((s) => [s.slug, s.title])
+  );
+
   const newQuotesCount = quotes.filter((q) => q.status === "NEW").length;
-  const publishedProjectsCount = projectsList.filter((p) => p.published).length;
+  const publishedProjectsCount = projectsList.filter(
+    (p) => p.publicationStatus === "PUBLISHED"
+  ).length;
 
   const filteredQuotes =
     statusFilter === "ALL"
@@ -93,12 +112,6 @@ export function AdminDashboard({
 
   const selectedQuote =
     quotes.find((q) => q.id === selectedQuoteId) ?? null;
-
-  async function handleLogout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
-  }
 
   async function handleQuoteStatusChange(id: number, status: QuoteStatus) {
     setErrorMsg(null);
@@ -143,11 +156,12 @@ export function AdminDashboard({
     setEditingProject(null);
     setTitle("");
     setSlug("");
-    setCategory(SERVICES[0]?.slug ?? "");
+    setCategory(services[0]?.slug ?? "");
     setLocation("");
     setCompletionYear(String(new Date().getFullYear()));
     setDescription("");
-    setPublished(false);
+    setOperationalStatus("PLANNED");
+    setPublicationStatus("DRAFT");
     setImages([]);
     setErrorMsg(null);
     setShowProjectForm(true);
@@ -161,7 +175,8 @@ export function AdminDashboard({
     setLocation(project.location ?? "");
     setCompletionYear(String(project.completionYear));
     setDescription(project.description);
-    setPublished(project.published);
+    setOperationalStatus(project.operationalStatus);
+    setPublicationStatus(project.publicationStatus);
     setImages(project.images ?? []);
     setErrorMsg(null);
     setShowProjectForm(true);
@@ -174,10 +189,7 @@ export function AdminDashboard({
     ]);
   }
 
-  function updateImageRow(
-    idx: number,
-    patch: Partial<ProjectImage>
-  ) {
+  function updateImageRow(idx: number, patch: Partial<ProjectImage>) {
     setImages((prev) =>
       prev.map((img, i) => (i === idx ? { ...img, ...patch } : img))
     );
@@ -202,7 +214,8 @@ export function AdminDashboard({
       description,
       completionYear: Number(completionYear),
       images: images.filter((img) => img.url.trim().length > 0),
-      published,
+      operationalStatus,
+      publicationStatus,
     };
 
     try {
@@ -245,13 +258,16 @@ export function AdminDashboard({
     }
   }
 
-  async function handleTogglePublish(project: Project) {
+  async function handlePublicationChange(
+    project: Project,
+    nextStatus: ProjectPublicationStatus
+  ) {
     setErrorMsg(null);
     setFeedback(null);
     const res = await fetch(`/api/admin/projects/${project.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ published: !project.published }),
+      body: JSON.stringify({ publicationStatus: nextStatus }),
     });
     const data = (await res.json().catch(() => null)) as {
       ok?: boolean;
@@ -268,9 +284,7 @@ export function AdminDashboard({
       prev.map((p) => (p.id === project.id ? data.project! : p))
     );
     setFeedback(
-      data.project.published
-        ? "Projekti u publikua në faqen publike."
-        : "Projekti u hoq nga faqja publike."
+      `Statusi i publikimit u vendos: ${PUBLICATION_LABELS[nextStatus]}.`
     );
   }
 
@@ -286,42 +300,16 @@ export function AdminDashboard({
     }
     setProjectsList((prev) => prev.filter((p) => p.id !== id));
     setConfirmDeleteProjectId(null);
-    setFeedback("Projekti u fshi.");
+    setFeedback("Projekti u fshi përfundimisht.");
   }
 
   return (
     <div className="min-h-screen bg-stone-bg">
-      <header className="border-b border-stone-line bg-surface">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-brick uppercase">
-              Paneli Privat · Diti Ndërtim
-            </p>
-            <h1 className="font-[family-name:var(--font-manrope)] text-xl font-bold text-charcoal">
-              Menaxhimi i kërkesave dhe projekteve
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-concrete">{adminEmail}</span>
-            <Link
-              href="/"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-sm border border-stone-line px-3 py-1.5 text-xs font-semibold text-charcoal hover:border-charcoal"
-            >
-              <span>Faqja publike</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-sm bg-charcoal px-3 py-1.5 text-xs font-semibold text-white hover:bg-charcoal/90"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Dil</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      <PortalHeader
+        userName={userName}
+        userEmail={userEmail}
+        role="SUPERADMIN"
+      />
 
       <main className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
         {!databaseConfigured && (
@@ -330,12 +318,10 @@ export function AdminDashboard({
             className="mb-6 rounded-sm border border-brick bg-surface p-4 text-sm text-charcoal"
           >
             <strong>Vërejtje:</strong> <code>DATABASE_URL</code> nuk është
-            konfiguruar. Lidhni Neon PostgreSQL për të ruajtur dhe lexuar
-            kërkesat dhe projektet.
+            konfiguruar.
           </div>
         )}
 
-        {/* Statistikat */}
         <section
           aria-label="Përmbledhja"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -391,7 +377,6 @@ export function AdminDashboard({
           </div>
         )}
 
-        {/* Tabs */}
         <div className="mt-8 flex gap-2 border-b border-stone-line">
           <button
             type="button"
@@ -402,7 +387,7 @@ export function AdminDashboard({
                 : "border-transparent text-concrete hover:text-charcoal"
             }`}
           >
-            Kërkesat për ofertë ({quotes.length})
+            Kërkesat për projekt ({quotes.length})
           </button>
           <button
             type="button"
@@ -413,11 +398,10 @@ export function AdminDashboard({
                 : "border-transparent text-concrete hover:text-charcoal"
             }`}
           >
-            Projektet ({projectsList.length})
+            Projektet dhe miratimi ({projectsList.length})
           </button>
         </div>
 
-        {/* Tab 1: Kërkesat për ofertë */}
         {activeTab === "quotes" && (
           <section className="mt-6">
             <div className="flex flex-wrap items-center gap-2">
@@ -471,19 +455,19 @@ export function AdminDashboard({
                             {quote.name}
                           </h2>
                           <p className="text-xs text-concrete">
-                            {getServiceTitle(quote.serviceType)} · {quote.location}
+                            {serviceTitleMap[quote.serviceType] ??
+                              quote.serviceType}{" "}
+                            · {quote.location}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedQuoteId(quote.id)}
-                            className="min-h-[36px] rounded-sm border border-stone-line px-3 text-xs font-semibold text-charcoal hover:border-charcoal"
-                          >
-                            Detajet
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedQuoteId(quote.id)}
+                          className="min-h-[36px] rounded-sm border border-stone-line px-3 text-xs font-semibold text-charcoal hover:border-charcoal"
+                        >
+                          Detajet
+                        </button>
                       </div>
                     </article>
                   ))}
@@ -515,7 +499,8 @@ export function AdminDashboard({
                         <div>
                           <dt className="text-xs text-concrete">Shërbimi</dt>
                           <dd className="font-medium text-charcoal">
-                            {getServiceTitle(selectedQuote.serviceType)}
+                            {serviceTitleMap[selectedQuote.serviceType] ??
+                              selectedQuote.serviceType}
                           </dd>
                         </div>
                         {selectedQuote.areaSqm && (
@@ -570,7 +555,9 @@ export function AdminDashboard({
                             </span>
                             <button
                               type="button"
-                              onClick={() => handleDeleteQuote(selectedQuote.id)}
+                              onClick={() =>
+                                handleDeleteQuote(selectedQuote.id)
+                              }
                               className="min-h-[36px] rounded-sm bg-brick px-3 text-xs font-semibold text-white"
                             >
                               Po, fshije
@@ -609,12 +596,11 @@ export function AdminDashboard({
           </section>
         )}
 
-        {/* Tab 2: Projektet */}
         {activeTab === "projects" && (
           <section className="mt-6">
             <div className="flex items-center justify-between">
               <h2 className="font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">
-                Lista e projekteve
+                Projektet dhe miratimi për publikim
               </h2>
               <button
                 type="button"
@@ -692,7 +678,7 @@ export function AdminDashboard({
                       onChange={(e) => setCategory(e.target.value)}
                       className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm"
                     >
-                      {SERVICES.map((s) => (
+                      {services.map((s) => (
                         <option key={s.slug} value={s.slug}>
                           {s.title}
                         </option>
@@ -713,7 +699,7 @@ export function AdminDashboard({
                         type="number"
                         required
                         min={1990}
-                        max={new Date().getFullYear() + 1}
+                        max={new Date().getFullYear() + 2}
                         value={completionYear}
                         onChange={(e) => setCompletionYear(e.target.value)}
                         className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm"
@@ -737,6 +723,71 @@ export function AdminDashboard({
                     </div>
                   </div>
 
+                  <div>
+                    <label
+                      htmlFor="proj-op-status"
+                      className="block text-xs font-semibold text-charcoal uppercase"
+                    >
+                      Statusi operacional
+                    </label>
+                    <select
+                      id="proj-op-status"
+                      value={operationalStatus}
+                      onChange={(e) =>
+                        setOperationalStatus(
+                          e.target.value as ProjectOperationalStatus
+                        )
+                      }
+                      className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm"
+                    >
+                      {(
+                        [
+                          "PLANNED",
+                          "ACTIVE",
+                          "ON_HOLD",
+                          "READY_FOR_REVIEW",
+                          "COMPLETED",
+                        ] as const
+                      ).map((st) => (
+                        <option key={st} value={st}>
+                          {st} — {OPERATIONAL_LABELS[st]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="proj-pub-status"
+                      className="block text-xs font-semibold text-charcoal uppercase"
+                    >
+                      Statusi i publikimit
+                    </label>
+                    <select
+                      id="proj-pub-status"
+                      value={publicationStatus}
+                      onChange={(e) =>
+                        setPublicationStatus(
+                          e.target.value as ProjectPublicationStatus
+                        )
+                      }
+                      className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm"
+                    >
+                      {(
+                        [
+                          "DRAFT",
+                          "PENDING_REVIEW",
+                          "PUBLISHED",
+                          "ARCHIVED",
+                        ] as const
+                      ).map((st) => (
+                        <option key={st} value={st}>
+                          {st} — {PUBLICATION_LABELS[st]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                   <div className="sm:col-span-2">
                     <label
                       htmlFor="proj-description"
@@ -756,7 +807,6 @@ export function AdminDashboard({
                   </div>
                 </div>
 
-                {/* Fotografitë me URL të hostuara (pa ruajtje binare në PostgreSQL) */}
                 <div className="mt-6 border-t border-stone-line pt-4">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-semibold text-charcoal uppercase">
@@ -821,15 +871,6 @@ export function AdminDashboard({
                   )}
                 </div>
 
-                <label className="mt-5 flex items-center gap-2 text-sm font-medium text-charcoal">
-                  <input
-                    type="checkbox"
-                    checked={published}
-                    onChange={(e) => setPublished(e.target.checked)}
-                  />
-                  <span>Publiko menjëherë në faqen publike</span>
-                </label>
-
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button
                     type="submit"
@@ -854,8 +895,7 @@ export function AdminDashboard({
 
             {projectsList.length === 0 ? (
               <div className="mt-6 rounded-sm border border-stone-line bg-surface p-8 text-center text-sm text-concrete">
-                Nuk ka ende projekte në databazë. Klikoni &ldquo;Shto projekt të
-                ri&rdquo; për të krijuar një të tillë.
+                Nuk ka ende projekte në databazë.
               </div>
             ) : (
               <div className="mt-6 space-y-3">
@@ -868,16 +908,19 @@ export function AdminDashboard({
                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase">
                         <span
                           className={`rounded-sm px-2 py-0.5 ${
-                            project.published
+                            project.publicationStatus === "PUBLISHED"
                               ? "bg-charcoal text-white"
                               : "bg-stone-bg text-concrete"
                           }`}
                         >
-                          {project.published ? "I publikuar" : "Draft"}
+                          {PUBLICATION_LABELS[project.publicationStatus]}
+                        </span>
+                        <span className="rounded-sm border border-stone-line px-2 py-0.5 text-charcoal">
+                          {OPERATIONAL_LABELS[project.operationalStatus]}
                         </span>
                         <span className="text-concrete">
-                          {getServiceTitle(project.category)} ·{" "}
-                          {project.completionYear}
+                          {serviceTitleMap[project.category] ?? project.category}{" "}
+                          · {project.completionYear}
                         </span>
                       </div>
                       <h3 className="mt-1.5 font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">
@@ -886,23 +929,29 @@ export function AdminDashboard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePublish(project)}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-sm border border-stone-line px-3 text-xs font-semibold text-charcoal hover:border-charcoal"
-                      >
-                        {project.published ? (
-                          <>
-                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Hiq nga publikimi</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Publiko</span>
-                          </>
-                        )}
-                      </button>
+                      {project.publicationStatus === "PUBLISHED" ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handlePublicationChange(project, "ARCHIVED")
+                          }
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-sm border border-stone-line px-3 text-xs font-semibold text-charcoal hover:border-charcoal"
+                        >
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Arkivo</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handlePublicationChange(project, "PUBLISHED")
+                          }
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-sm bg-charcoal px-3 text-xs font-semibold text-white hover:bg-charcoal/90"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Mirato &amp; Publiko</span>
+                        </button>
+                      )}
 
                       <button
                         type="button"

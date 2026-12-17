@@ -4,15 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { SERVICES, getServiceTitle } from "@/config/site";
+import { type ServiceItem } from "@/config/site";
 import type { Project } from "@/db/schema";
 
 interface ProjectsGalleryProps {
   projects: Project[];
+  services: ServiceItem[];
 }
 
-export function ProjectsGallery({ projects }: ProjectsGalleryProps) {
+export function ProjectsGallery({ projects, services }: ProjectsGalleryProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+
+  const serviceTitleMap = Object.fromEntries(
+    services.map((s) => [s.slug, s.title])
+  );
 
   const availableCategories = Array.from(
     new Set(projects.map((p) => p.category))
@@ -42,7 +47,7 @@ export function ProjectsGallery({ projects }: ProjectsGalleryProps) {
             href="/kerko-oferte"
             className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-brick px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brick-hover"
           >
-            Kërko vlerësim për punën tuaj
+            Kërko projekt për punën tuaj
           </Link>
         </div>
       </div>
@@ -70,7 +75,7 @@ export function ProjectsGallery({ projects }: ProjectsGalleryProps) {
             Të gjitha ({projects.length})
           </button>
 
-          {SERVICES.filter((s) => availableCategories.includes(s.slug)).map(
+          {services.filter((s) => availableCategories.includes(s.slug)).map(
             (service) => (
               <button
                 key={service.slug}
@@ -129,7 +134,7 @@ export function ProjectsGallery({ projects }: ProjectsGalleryProps) {
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-concrete uppercase">
-                      <span>{getServiceTitle(project.category)}</span>
+                      <span>{serviceTitleMap[project.category] ?? project.category}</span>
                       <span aria-hidden="true">·</span>
                       <span>{project.completionYear}</span>
                     </div>

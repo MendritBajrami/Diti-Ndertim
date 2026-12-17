@@ -29,6 +29,7 @@ export default function AdminLoginPage() {
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
+        redirectTo?: string;
       } | null;
 
       if (!response.ok) {
@@ -36,7 +37,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      router.push("/admin");
+      router.push(data?.redirectTo ?? "/admin");
       router.refresh();
     } catch {
       setError("Gabim rrjeti gjatë hyrjes. Provoni përsëri.");
@@ -53,11 +54,11 @@ export default function AdminLoginPage() {
           <span>Qasje e mbrojtur</span>
         </div>
         <h1 className="mt-2 font-[family-name:var(--font-manrope)] text-2xl font-bold text-charcoal">
-          Paneli Admin — Diti Ndërtim
+          Hyrja në Portal — Diti Ndërtim
         </h1>
         <p className="mt-2 text-sm text-concrete">
-          Hyni me llogarinë e konfiguruar të pronarit për të menaxhuar
-          kërkesat dhe projektet.
+          Hyni me llogarinë tuaj të autorizuar (Superadmin, Menaxher ose
+          Punëtor).
         </p>
 
         {error && (

@@ -12,7 +12,7 @@ export async function getPublishedProjects(limit?: number): Promise<Project[]> {
     const baseQuery = db
       .select()
       .from(projects)
-      .where(eq(projects.published, true))
+      .where(eq(projects.publicationStatus, "PUBLISHED"))
       .orderBy(desc(projects.completionYear), desc(projects.createdAt));
 
     if (typeof limit === "number" && limit > 0) {
@@ -38,7 +38,12 @@ export async function getPublishedProjectBySlug(
     const rows = await db
       .select()
       .from(projects)
-      .where(and(eq(projects.slug, slug), eq(projects.published, true)))
+      .where(
+        and(
+          eq(projects.slug, slug),
+          eq(projects.publicationStatus, "PUBLISHED")
+        )
+      )
       .limit(1);
 
     return rows[0] ?? null;
