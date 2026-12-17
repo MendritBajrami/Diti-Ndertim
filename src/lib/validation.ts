@@ -363,10 +363,10 @@ export const workerUpdateTypeSchema = z.enum([
 const dataImageSchema = z
   .string()
   .trim()
-  .max(3_000_000, "Fotoja ?sht? shum? e madhe (max ~2MB).")
+  .max(3_000_000, "Fotoja është shumë e madhe (max ~2MB).")
   .refine(
     (val) => /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(val),
-    "Formati i fotos nuk ?sht? i vlefsh?m."
+    "Formati i fotos nuk është i vlefshëm."
   );
 
 export const projectUpdateSchema = z.object({
@@ -379,8 +379,8 @@ export const projectUpdateSchema = z.object({
     .pipe(
       z
         .string()
-        .min(3, "P?rmbajtja duhet t? ket? minimum 3 karaktere.")
+        .min(3, "Përmbajtja duhet të ketë minimum 3 karaktere.")
         .max(2000)
     ),
-  images: z.array(dataImageSchema).max(4, "Maksimumi 4 foto p?r raport.").default([]),
+  images: z.array(dataImageSchema).max(4, "Maksimumi 4 foto për raport.").default([]),
 });

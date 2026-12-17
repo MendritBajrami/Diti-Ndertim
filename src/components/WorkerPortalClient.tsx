@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { PortalHeader } from "@/components/PortalHeader";
 import type {
   Project,
@@ -44,6 +45,8 @@ export function WorkerPortalClient({
     "DAILY_REPORT" | "BLOCKER" | "MATERIAL_REQUEST"
   >("DAILY_REPORT");
   const [reportContent, setReportContent] = useState("");
+  const [reportImages, setReportImages] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -90,6 +93,7 @@ export function WorkerPortalClient({
           projectId: Number(selectedProjectId),
           type: reportType,
           content: reportContent,
+          images: reportImages,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -105,6 +109,10 @@ export function WorkerPortalClient({
 
       setUpdates((prev) => [data.update!, ...prev]);
       setReportContent("");
+      setReportImages([]);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       setFeedback("Raporti u dërgua me sukses.");
     } finally {
       setBusy(false);
@@ -330,15 +338,44 @@ export function WorkerPortalClient({
                     Foto nga puna (opsionale)
                   </label>
                   <p className="mt-1">
-                    Mund t? zgjidhni foto nga galeria ose skedar?t e telefonit (max 4 foto).
+                    Mund të zgjidhni foto nga galeria ose skedarët e telefonit (max 4 foto, deri 2MB secila).
                   </p>
                   <input
+                    ref={fileInputRef}
                     id="w-photos"
                     type="file"
                     accept="image/*"
                     multiple
                     onChange={(e) => {
+                      setError(null);
                       const files = Array.from(e.target.files ?? []).slice(0, 4);
+                      if (files.length === 0) {
+                        setReportImages([]);
+                        return;
+                      }
+                      const allowedTypes = new Set([
+                        "image/jpeg",
+                        "image/jpg",
+                        "image/png",
+                        "image/webp",
+                        "image/gif",
+                      ]);
+                      const unsupported = files.find(
+                        (f) => f.type && !allowedTypes.has(f.type.toLowerCase())
+                      );
+                      if (unsupported) {
+                        setError("Lejohen vetëm imazhe JPG, PNG, WEBP ose GIF.");
+                        e.target.value = "";
+                        setReportImages([]);
+                        return;
+                      }
+                      const oversized = files.find((f) => f.size > 2 * 1024 * 1024);
+                      if (oversized) {
+                        setError("Secila foto duhet të jetë më e vogël se 2MB.");
+                        e.target.value = "";
+                        setReportImages([]);
+                        return;
+                      }
                       Promise.all(
                         files.map(
                           (file) =>
@@ -351,14 +388,32 @@ export function WorkerPortalClient({
                         )
                       )
                         .then((imgs) => setReportImages(imgs.filter(Boolean)))
-                        .catch(() => setError("Nuk u lexua dot fotoja. Provoni p?rs?ri."));
+                        .catch(() => setError("Nuk u lexua dot fotoja. Provoni përsëri."));
                     }}
                     className="mt-3 block w-full text-xs text-charcoal file:mr-3 file:min-h-[40px] file:rounded-sm file:border file:border-stone-line file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-charcoal"
                   />
                   {reportImages.length > 0 && (
-                    <p className="mt-2 text-[11px] text-concrete">
-                      {reportImages.length} foto t? zgjedhura p?r raport.
-                    </p>
+                    <div className="mt-3 space-y-2">
+                      <p className="text-[11px] text-concrete">
+                        {reportImages.length} foto të zgjedhura për raport.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {reportImages.map((src, idx) => (
+                          <div
+                            key={idx}
+                            className="relative aspect-[4/3] overflow-hidden rounded-sm border border-stone-line bg-white"
+                          >
+                            <Image
+                              src={src}
+                              alt={`Foto e zgjedhur ${idx + 1}`}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -380,12 +435,30 @@ export function WorkerPortalClient({
                     {updates.slice(0, 5).map((u) => (
                       <li
                         key={u.id}
-                        className="border-b border-stone-line pb-2 last:border-b-0"
+                        className="border-b border-stone-line pb-3 last:border-b-0"
                       >
                         <span className="text-xs font-semibold text-brick uppercase">
                           {u.type}
                         </span>
                         <p className="mt-0.5 text-charcoal">{u.content}</p>
+                        {Array.isArray(u.images) && u.images.length > 0 && (
+                          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            {u.images.map((img, idx) => (
+                              <div
+                                key={idx}
+                                className="relative aspect-[4/3] overflow-hidden rounded-sm border border-stone-line bg-stone-bg"
+                              >
+                                <Image
+                                  src={img}
+                                  alt={`Foto e raportit ${idx + 1}`}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

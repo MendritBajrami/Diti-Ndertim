@@ -223,7 +223,27 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    const msg = error instanceof Error ? error.message.toLowerCase() : "";
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+
+    if (
+      code === "23503" ||
+      msg.includes("foreign key") ||
+      msg.includes("violates")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Projekti nuk mund të fshihet sepse ka detyra, caktime ose raporte të lidhura. Arkivojeni në vend të fshirjes.",
+        },
+        { status: 409 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Gabim gjatë fshirjes së projektit." },
       { status: 500 }

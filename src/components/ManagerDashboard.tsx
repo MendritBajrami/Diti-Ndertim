@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { Plus } from "lucide-react";
 import { type ServiceItem } from "@/config/site";
 import { PortalHeader } from "@/components/PortalHeader";
@@ -250,6 +251,57 @@ export function ManagerDashboard({
     setFeedback("Punëtori u caktua në projekt.");
   }
 
+  async function handleUnassignWorker(workerId: number) {
+    if (!selectedProjectId) return;
+    setError(null);
+    setFeedback(null);
+    const res = await fetch("/api/manager/assignments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: selectedProjectId,
+        workerId,
+        active: false,
+      }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      assignment?: ProjectAssignment;
+      error?: string;
+    } | null;
+    if (!res.ok || !data?.assignment) {
+      setError(data?.error ?? "Nuk u hoq caktimi i punëtorit.");
+      return;
+    }
+    setAssignments((prev) =>
+      prev.map((a) => (a.id === data.assignment!.id ? data.assignment! : a))
+    );
+    setFeedback("Punëtori u hoq nga projekti.");
+  }
+
+  async function handleSendForReview(projectId: number) {
+    setError(null);
+    setFeedback(null);
+    const res = await fetch(`/api/admin/projects/${projectId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ publicationStatus: "PENDING_REVIEW" }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      project?: Project;
+      error?: string;
+    } | null;
+    if (!res.ok || !data?.project) {
+      setError(data?.error ?? "Nuk u dërgua projekti për miratim.");
+      return;
+    }
+    setProjectsList((prev) =>
+      prev.map((p) => (p.id === projectId ? data.project! : p))
+    );
+    setFeedback("Projekti u dërgua te Superadmini për miratim publikimi.");
+  }
+
   async function handleCreateTask(e: FormEvent) {
     e.preventDefault();
     if (!selectedProjectId) return;
@@ -443,6 +495,24 @@ export function ManagerDashboard({
                         </span>
                       </div>
                       <p className="mt-1 text-charcoal">{u.content}</p>
+                      {Array.isArray(u.images) && u.images.length > 0 && (
+                        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {u.images.map((img, idx) => (
+                            <div
+                              key={idx}
+                              className="relative aspect-[4/3] overflow-hidden rounded-sm border border-stone-line bg-stone-bg"
+                            >
+                              <Image
+                                src={img}
+                                alt={`Foto e raportit ${idx + 1}`}
+                                fill
+                                unoptimized
+                                className="object-cover"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -630,34 +700,52 @@ export function ManagerDashboard({
                 <div className="space-y-6 lg:col-span-7">
                   <div className="rounded-sm border border-stone-line bg-surface p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h3 className="font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">
-                        {selectedProject.title}
-                      </h3>
-                      <select
-                        aria-label="Statusi operacional"
-                        value={selectedProject.operationalStatus}
-                        onChange={(e) =>
-                          handleOperationalStatus(
-                            selectedProject.id,
-                            e.target.value as ProjectOperationalStatus
-                          )
-                        }
-                        className="min-h-[38px] rounded-sm border border-stone-line bg-white px-3 text-xs font-semibold"
-                      >
-                        {(
-                          [
-                            "PLANNED",
-                            "ACTIVE",
-                            "ON_HOLD",
-                            "READY_FOR_REVIEW",
-                            "COMPLETED",
-                          ] as const
-                        ).map((st) => (
-                          <option key={st} value={st}>
-                            {OP_LABELS[st]}
-                          </option>
-                        ))}
-                      </select>
+                      <div>
+                        <h3 className="font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">
+                          {selectedProject.title}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-concrete">
+                          Publikimi: {selectedProject.publicationStatus}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {selectedProject.publicationStatus === "DRAFT" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSendForReview(selectedProject.id)
+                            }
+                            className="min-h-[38px] rounded-sm border border-brick px-3 text-xs font-semibold text-brick hover:bg-brick/5"
+                          >
+                            Dërgo për miratim
+                          </button>
+                        )}
+                        <select
+                          aria-label="Statusi operacional"
+                          value={selectedProject.operationalStatus}
+                          onChange={(e) =>
+                            handleOperationalStatus(
+                              selectedProject.id,
+                              e.target.value as ProjectOperationalStatus
+                            )
+                          }
+                          className="min-h-[38px] rounded-sm border border-stone-line bg-white px-3 text-xs font-semibold"
+                        >
+                          {(
+                            [
+                              "PLANNED",
+                              "ACTIVE",
+                              "ON_HOLD",
+                              "READY_FOR_REVIEW",
+                              "COMPLETED",
+                            ] as const
+                          ).map((st) => (
+                            <option key={st} value={st}>
+                              {OP_LABELS[st]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   </div>
 
@@ -787,8 +875,20 @@ export function ManagerDashboard({
                     </div>
                     <ul className="mt-4 space-y-2 text-sm">
                       {projectAssignments.map((a) => (
-                        <li key={a.id} className="text-charcoal">
-                          • {workerNameMap[a.workerId] ?? `Punëtor #${a.workerId}`}
+                        <li
+                          key={a.id}
+                          className="flex items-center justify-between gap-2 text-charcoal"
+                        >
+                          <span>
+                            • {workerNameMap[a.workerId] ?? `Punëtor #${a.workerId}`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleUnassignWorker(a.workerId)}
+                            className="text-xs font-semibold text-brick hover:text-brick-hover"
+                          >
+                            Hiq
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -826,6 +926,24 @@ export function ManagerDashboard({
                           <p className="mt-1 text-sm text-charcoal">
                             {u.content}
                           </p>
+                          {Array.isArray(u.images) && u.images.length > 0 && (
+                            <div className="mt-2 grid grid-cols-2 gap-2">
+                              {u.images.map((img, idx) => (
+                                <div
+                                  key={idx}
+                                  className="relative aspect-[4/3] overflow-hidden rounded-sm border border-stone-line bg-stone-bg"
+                                >
+                                  <Image
+                                    src={img}
+                                    alt={`Foto e raportit ${idx + 1}`}
+                                    fill
+                                    unoptimized
+                                    className="object-cover"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>

@@ -294,8 +294,13 @@ export function AdminDashboard({
     const res = await fetch(`/api/admin/projects/${id}`, {
       method: "DELETE",
     });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      error?: string;
+    } | null;
     if (!res.ok) {
-      setErrorMsg("Nuk u fshi projekti.");
+      setErrorMsg(data?.error ?? "Nuk u fshi projekti.");
+      setConfirmDeleteProjectId(null);
       return;
     }
     setProjectsList((prev) => prev.filter((p) => p.id !== id));

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
-import { projectTasks, users } from "@/db/schema";
+import { projects, projectTasks, users } from "@/db/schema";
 import { projectTaskSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -38,33 +38,54 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = getDb();
-  if (parsed.data.assignedToId) {
-    const workerRows = await db
-      .select({ id: users.id, role: users.role, active: users.active })
-      .from(users)
-      .where(eq(users.id, parsed.data.assignedToId))
+  try {
+    const db = getDb();
+
+    const projectRows = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.id, parsed.data.projectId))
       .limit(1);
-    const worker = workerRows[0];
-    if (!worker || !worker.active || worker.role !== "PUNETORET") {
+
+    if (projectRows.length === 0) {
       return NextResponse.json(
-        { error: "Punëtori i zgjedhur nuk është aktiv." },
-        { status: 400 }
+        { error: "Projekti nuk u gjet." },
+        { status: 404 }
       );
     }
+
+    if (parsed.data.assignedToId) {
+      const workerRows = await db
+        .select({ id: users.id, role: users.role, active: users.active })
+        .from(users)
+        .where(eq(users.id, parsed.data.assignedToId))
+        .limit(1);
+      const worker = workerRows[0];
+      if (!worker || !worker.active || worker.role !== "PUNETORET") {
+        return NextResponse.json(
+          { error: "Punëtori i zgjedhur nuk është aktiv." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const inserted = await db
+      .insert(projectTasks)
+      .values({
+        projectId: parsed.data.projectId,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        status: parsed.data.status,
+        assignedToId: parsed.data.assignedToId ?? null,
+        createdById: session.userId,
+      })
+      .returning();
+
+    return NextResponse.json({ ok: true, task: inserted[0] }, { status: 201 });
+  } catch {
+    return NextResponse.json(
+      { error: "Gabim gjatë shtimit të detyrës." },
+      { status: 500 }
+    );
   }
-
-  const inserted = await db
-    .insert(projectTasks)
-    .values({
-      projectId: parsed.data.projectId,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      status: parsed.data.status,
-      assignedToId: parsed.data.assignedToId ?? null,
-      createdById: session.userId,
-    })
-    .returning();
-
-  return NextResponse.json({ ok: true, task: inserted[0] }, { status: 201 });
 }

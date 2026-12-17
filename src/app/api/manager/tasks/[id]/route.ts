@@ -50,19 +50,26 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const db = getDb();
-  const updated = await db
-    .update(projectTasks)
-    .set({ status: parsed.data, updatedAt: new Date() })
-    .where(eq(projectTasks.id, taskId))
-    .returning();
+  try {
+    const db = getDb();
+    const updated = await db
+      .update(projectTasks)
+      .set({ status: parsed.data, updatedAt: new Date() })
+      .where(eq(projectTasks.id, taskId))
+      .returning();
 
-  if (updated.length === 0) {
+    if (updated.length === 0) {
+      return NextResponse.json(
+        { error: "Detyra nuk u gjet." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ ok: true, task: updated[0] });
+  } catch {
     return NextResponse.json(
-      { error: "Detyra nuk u gjet." },
-      { status: 404 }
+      { error: "Gabim gjatë përditësimit të detyrës." },
+      { status: 500 }
     );
   }
-
-  return NextResponse.json({ ok: true, task: updated[0] });
 }

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { services, siteSettings } from "@/db/schema";
 import {
@@ -78,22 +78,23 @@ export async function getActiveServices(): Promise<ServiceItem[]> {
     const rows = await db
       .select()
       .from(services)
-      .where(eq(services.active, true))
       .orderBy(asc(services.sortOrder), asc(services.id));
 
     if (rows.length === 0) {
       return SERVICES;
     }
 
-    return rows.map((row) => ({
-      slug: row.slug,
-      code: row.code,
-      title: row.title,
-      shortDescription: row.shortDescription,
-      fullDescription: row.fullDescription,
-      scope: row.scope,
-      suitableFor: row.suitableFor,
-    }));
+    return rows
+      .filter((row) => row.active)
+      .map((row) => ({
+        slug: row.slug,
+        code: row.code,
+        title: row.title,
+        shortDescription: row.shortDescription,
+        fullDescription: row.fullDescription,
+        scope: row.scope,
+        suitableFor: row.suitableFor,
+      }));
   } catch {
     return SERVICES;
   }

@@ -1,4 +1,4 @@
-﻿-- 0000_role_portals_init.sql
+-- 0000_role_portals_init.sql
 -- Migrim manual i versionuar për kalimin nga skema e vjetër (projects.published + quote_requests)
 -- te skema me role/portale. I sigurt për DB ku ekzistojnë vetëm projects/quote_requests.
 -- MOS e ekzekuto pa e rishikuar në Neon branch/test. Bëj backup/branch para prodhimit.
@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS "project_updates" (
   "author_id" integer NOT NULL,
   "type" "update_type" NOT NULL,
   "content" text NOT NULL,
+  "images" jsonb DEFAULT '[]'::jsonb NOT NULL,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

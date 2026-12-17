@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:bootstrap": "tsx scripts/bootstrap-users.ts"
+    "db:bootstrap": "node scripts/migrate-and-bootstrap.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

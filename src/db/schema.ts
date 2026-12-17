@@ -282,7 +282,7 @@ export const projectUpdates = pgTable(
       .references(() => users.id, { onDelete: "restrict" }),
     type: updateTypeEnum("type").notNull(),
     content: text("content").notNull(),
-    images: jsonb("images").$type<ProjectImage[]>().default([]).notNull(),
+    images: jsonb("images").$type<string[]>().default([]).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

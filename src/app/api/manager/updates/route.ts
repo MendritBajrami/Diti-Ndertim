@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
-import { projectUpdates } from "@/db/schema";
+import { projects, projectTasks, projectUpdates } from "@/db/schema";
 import { projectUpdateSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -37,18 +38,59 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = getDb();
-  const inserted = await db
-    .insert(projectUpdates)
-    .values({
-      projectId: parsed.data.projectId,
-      taskId: parsed.data.taskId ?? null,
-      authorId: session.userId,
-      type: parsed.data.type,
-      content: parsed.data.content,
-      images: parsed.data.images ?? [],
-    })
-    .returning();
+  try {
+    const db = getDb();
 
-  return NextResponse.json({ ok: true, update: inserted[0] }, { status: 201 });
+    const projectRows = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.id, parsed.data.projectId))
+      .limit(1);
+
+    if (projectRows.length === 0) {
+      return NextResponse.json(
+        { error: "Projekti nuk u gjet." },
+        { status: 404 }
+      );
+    }
+
+    if (parsed.data.taskId) {
+      const taskRows = await db
+        .select({ id: projectTasks.id })
+        .from(projectTasks)
+        .where(
+          and(
+            eq(projectTasks.id, parsed.data.taskId),
+            eq(projectTasks.projectId, parsed.data.projectId)
+          )
+        )
+        .limit(1);
+
+      if (taskRows.length === 0) {
+        return NextResponse.json(
+          { error: "Detyra nuk i përket këtij projekti." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const inserted = await db
+      .insert(projectUpdates)
+      .values({
+        projectId: parsed.data.projectId,
+        taskId: parsed.data.taskId ?? null,
+        authorId: session.userId,
+        type: parsed.data.type,
+        content: parsed.data.content,
+        images: parsed.data.images ?? [],
+      })
+      .returning();
+
+    return NextResponse.json({ ok: true, update: inserted[0] }, { status: 201 });
+  } catch {
+    return NextResponse.json(
+      { error: "Gabim gjatë ruajtjes së raportit." },
+      { status: 500 }
+    );
+  }
 }
