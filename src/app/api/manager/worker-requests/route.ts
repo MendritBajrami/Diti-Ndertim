@@ -4,6 +4,7 @@ import { hashPassword, requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { users, workerRequests } from "@/db/schema";
 import { createWorkerRequestSchema } from "@/lib/validation";
+import { escapeHtml, getNotificationEmail, queueEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   const session = await requireRole(["MENAGJERI"]);
@@ -67,10 +68,25 @@ export async function POST(request: Request) {
       status: workerRequests.status,
       createdAt: workerRequests.createdAt,
     });
-    return NextResponse.json({ ok: true, request: created }, { status: 201 });
+    let emailSent = false;
+    const notificationEmail = getNotificationEmail();
+    if (notificationEmail) {
+      try {
+        await queueEmail({
+          to: notificationEmail,
+          subject: "Kërkesë e re për punëtor",
+          text: `Menaxheri ${session.name} kërkoi shtimin e punëtorit ${parsed.data.name} (${parsed.data.email}). Hyni në panelin Superadmin për ta shqyrtuar.`,
+          html: `<p>Menaxheri <strong>${escapeHtml(session.name)}</strong> kërkoi shtimin e punëtorit <strong>${escapeHtml(parsed.data.name)}</strong> (${escapeHtml(parsed.data.email)}).</p><p>Hyni në panelin Superadmin për ta shqyrtuar.</p>`,
+        });
+        emailSent = true;
+      } catch {
+        // Kërkesa është ruajtur në panel edhe nëse SMTP nuk është i disponueshëm.
+      }
+    }
+    return NextResponse.json({ ok: true, request: created, emailSent }, { status: 201 });
   }
 
-  const [worker] = await db.select({ id: users.id }).from(users).where(and(
+  const [worker] = await db.select({ id: users.id, name: users.name }).from(users).where(and(
     eq(users.id, parsed.data.workerId),
     eq(users.role, "PUNETORET"),
     eq(users.active, true)
@@ -91,7 +107,22 @@ export async function POST(request: Request) {
     status: workerRequests.status,
     createdAt: workerRequests.createdAt,
   });
-  return NextResponse.json({ ok: true, request: created }, { status: 201 });
+  let emailSent = false;
+  const notificationEmail = getNotificationEmail();
+  if (notificationEmail) {
+    try {
+      await queueEmail({
+        to: notificationEmail,
+        subject: "Kërkesë e re për largim punëtori",
+        text: `Menaxheri ${session.name} kërkoi largimin e punëtorit ${worker.name}. Hyni në panelin Superadmin për ta shqyrtuar.`,
+        html: `<p>Menaxheri <strong>${escapeHtml(session.name)}</strong> kërkoi largimin e punëtorit <strong>${escapeHtml(worker.name)}</strong>.</p><p>Hyni në panelin Superadmin për ta shqyrtuar.</p>`,
+      });
+      emailSent = true;
+    } catch {
+      // Kërkesa është ruajtur në panel edhe nëse SMTP nuk është i disponueshëm.
+    }
+  }
+  return NextResponse.json({ ok: true, request: created, emailSent }, { status: 201 });
 }
 
 export async function GET() {

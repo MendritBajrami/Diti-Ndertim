@@ -33,8 +33,8 @@ export default function PrivacyPage() {
           <p className="mt-2 text-concrete">
             Kur plotësoni formularin &ldquo;Kërko projekt&rdquo;, ne ruajmë
             vetëm të dhënat që ju vendosni vetë: emrin, numrin e telefonit,
-            qytetin ose lokacionin e objektit, llojin e shërbimit, sipërfaqen
-            opsionale dhe përshkrimin e punës.
+            emailin opsional, qytetin ose lokacionin e objektit, llojin e
+            shërbimit, sipërfaqen opsionale dhe përshkrimin e punës.
           </p>
         </section>
 
@@ -43,10 +43,11 @@ export default function PrivacyPage() {
             2. Qëllimi i përdorimit
           </h2>
           <p className="mt-2 text-concrete">
-            Të dhënat tuaja përdoren ekskluzivisht për t&apos;ju kontaktuar dhe
-            për të vlerësuar dhe planifikuar punimet ndërtimore. Nuk dërgojmë
-            mesazhe promocionale, nuk krijojmë lista marketingu dhe nuk i
-            ndajmë të dhënat me palë të treta.
+            Të dhënat tuaja përdoren për t&apos;ju kontaktuar dhe për të
+            vlerësuar e planifikuar punimet ndërtimore. Nëse jepni email,
+            përdoret për konfirmimin e kërkesës. Nuk dërgojmë mesazhe
+            promocionale ose nuk krijojmë lista marketingu. Emaili përpunohet
+            përmes shërbimit të postës elektronike që dërgon njoftimet.
           </p>
         </section>
 

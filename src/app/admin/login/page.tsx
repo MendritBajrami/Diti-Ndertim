@@ -120,6 +120,12 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
+        <div className="mt-4 text-center">
+          <Link href="/admin/forgot-password" className="text-xs font-medium text-brick underline underline-offset-4">
+            Keni harruar fjalëkalimin?
+          </Link>
+        </div>
+
         <div className="mt-6 border-t border-stone-line pt-4 text-center">
           <Link
             href="/"

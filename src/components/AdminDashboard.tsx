@@ -553,6 +553,12 @@ export function AdminDashboard({
                             {selectedQuote.phone}
                           </dd>
                         </div>
+                        {selectedQuote.email && (
+                          <div>
+                            <dt className="text-xs text-concrete">Emaili</dt>
+                            <dd className="font-medium text-charcoal">{selectedQuote.email}</dd>
+                          </div>
+                        )}
                         <div>
                           <dt className="text-xs text-concrete">Lokacioni</dt>
                           <dd className="font-medium text-charcoal">

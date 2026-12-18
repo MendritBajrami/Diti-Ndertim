@@ -67,6 +67,20 @@ npx tsx src/db/seed.ts
 3. Sigurohuni që `DATABASE_URL` të përdorë `?sslmode=require` dhe `NEXT_PUBLIC_SITE_URL` të ketë domenin final `https://...`.
 4. Ekzekutoni migrimin e databazës (`npx drizzle-kit push` ose `npx drizzle-kit migrate`) para ose gjatë deploy-it.
 
+## Emaili dalës dhe rivendosja e fjalëkalimit
+
+Email-et dërgohen me Gmail SMTP për kërkesat e reja për projekt, kërkesat e menaxherit për punëtorë dhe lidhjet e rivendosjes së fjalëkalimit të stafit.
+
+1. Aktivizoni verifikimin me dy hapa në llogarinë Gmail që do të dërgojë email-et dhe krijoni një **App Password**.
+2. Vendosni `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` dhe `SMTP_APP_PASSWORD` në `.env.local` ose Vercel Environment Variables. `EMAIL_FROM` është opsionale; dërguesi parazgjedhur është `SMTP_USER`.
+3. Vendosni `NOTIFICATION_EMAIL` për marrësin e brendshëm të kërkesave. Nëse lihet bosh, përdoret `ADMIN_EMAIL` dhe pastaj `SMTP_USER`.
+4. Vendosni `NEXT_PUBLIC_SITE_URL` në domenin e prodhimit që lidhjet e rikuperimit të shkojnë te faqja e saktë.
+5. Vendosni `CRON_SECRET` si sekret të rastësishëm në Vercel dhe aplikoni migrimet e databazës. Radha e email-eve provohet menjëherë dhe përsëritet automatikisht; linku i rivendosjes skadon pas 48 orësh dhe përdoret vetëm një herë.
+
+Në planin Hobby, cron-i i Vercel kontrollon radhën një herë në ditë; në planet që lejojnë shpeshtësi më të madhe, orari mund të shkurtohet.
+
+Emaili në formularin publik të kërkesës është opsional. Nëse jepet, klienti merr konfirmim; përndryshe kërkesa ruhet normalisht dhe njoftimi i brendshëm dërgohet te kompania.
+
 ## Të dhënat reale që duhen plotësuar nga pronari para publikimit
 
 Faqja nuk përmban të dhëna të shpikura. Përpara publikimit final, plotësoni në variablat e mjedisit:

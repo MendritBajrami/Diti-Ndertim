@@ -18,6 +18,10 @@ export const quoteRequestSchema = z.object({
         .min(2, "Ju lutemi shkruani emrin (minimum 2 karaktere).")
         .max(120, "Emri nuk mund të kalojë 120 karaktere.")
     ),
+  email: z.union([
+    z.literal(""),
+    z.string().trim().toLowerCase().email("Shkruani një email të vlefshëm.").max(160),
+  ]).optional().default(""),
   phone: z
     .string()
     .transform(normalizeText)
@@ -179,6 +183,15 @@ export const adminLoginSchema = z.object({
     .email("Shkruani një email të vlefshëm.")
     .max(160),
   password: z.string().min(1, "Shkruani fjalëkalimin.").max(200),
+});
+
+export const passwordResetRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(160),
+});
+
+export const passwordResetCompleteSchema = z.object({
+  token: z.string().min(40).max(200),
+  password: z.string().min(10, "Fjalëkalimi duhet të ketë minimum 10 karaktere.").max(200),
 });
 
 export const createUserSchema = z.object({

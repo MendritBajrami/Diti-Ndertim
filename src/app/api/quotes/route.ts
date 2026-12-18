@@ -3,6 +3,7 @@ import { getDb, isDatabaseConfigured } from "@/db";
 import { quoteRequests } from "@/db/schema";
 import { quoteRequestSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { escapeHtml, getNotificationEmail, queueEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -75,20 +76,46 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    await db.insert(quoteRequests).values({
+    const [savedQuote] = await db.insert(quoteRequests).values({
       name: parsed.data.name,
+      email: parsed.data.email || null,
       phone: parsed.data.phone,
       location: parsed.data.location,
       serviceType: parsed.data.serviceType,
       areaSqm: parsed.data.areaSqm || null,
       description: parsed.data.description,
       status: "NEW",
-    });
+    }).returning({ id: quoteRequests.id });
+
+    let emailQueued = false;
+    const notifyEmail = getNotificationEmail();
+    try {
+      if (notifyEmail) {
+        await queueEmail({
+          to: notifyEmail,
+          subject: `Kërkesë e re për projekt #${savedQuote.id}`,
+          text: `Kërkesë e re nga ${parsed.data.name}\nTelefoni: ${parsed.data.phone}\nEmaili: ${parsed.data.email || "Nuk është dhënë"}\nLokacioni: ${parsed.data.location}\nShërbimi: ${parsed.data.serviceType}\nSipërfaqja: ${parsed.data.areaSqm || "Nuk është dhënë"}\n\n${parsed.data.description}`,
+          html: `<h2>Kërkesë e re për projekt #${savedQuote.id}</h2><p><strong>${escapeHtml(parsed.data.name)}</strong></p><p>Telefoni: ${escapeHtml(parsed.data.phone)}<br>Emaili: ${escapeHtml(parsed.data.email || "Nuk është dhënë")}<br>Lokacioni: ${escapeHtml(parsed.data.location)}<br>Shërbimi: ${escapeHtml(parsed.data.serviceType)}<br>Sipërfaqja: ${escapeHtml(parsed.data.areaSqm || "Nuk është dhënë")}</p><p>${escapeHtml(parsed.data.description).replace(/\n/g, "<br>")}</p>`,
+        });
+        emailQueued = true;
+      }
+      if (parsed.data.email) {
+        await queueEmail({
+          to: parsed.data.email,
+          subject: "E pranuam kërkesën tuaj — Diti Ndërtim",
+          text: `Përshëndetje ${parsed.data.name},\n\nKërkesa juaj për projekt u regjistrua me sukses. Ekipi ynë do ta shqyrtojë dhe do t'ju kontaktojë.\n\nDiti Ndërtim`,
+          html: `<p>Përshëndetje ${escapeHtml(parsed.data.name)},</p><p>Kërkesa juaj për projekt u regjistrua me sukses. Ekipi ynë do ta shqyrtojë dhe do t'ju kontaktojë.</p><p>Diti Ndërtim</p>`,
+        });
+      }
+    } catch {
+      // Kërkesa është ruajtur; dështimi i emailit nuk e humb atë nga paneli.
+    }
 
     return NextResponse.json(
       {
         ok: true,
         message: "Kërkesa juaj për projekt u dërgua me sukses.",
+        emailQueued,
       },
       { status: 201 }
     );

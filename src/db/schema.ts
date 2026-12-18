@@ -114,6 +114,43 @@ export const users = pgTable(
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("password_reset_tokens_user_idx").on(table.userId, table.createdAt)]
+);
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+
+export const emailOutboxStatusEnum = pgEnum("email_outbox_status", [
+  "PENDING",
+  "PROCESSING",
+  "SENT",
+]);
+
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: serial("id").primaryKey(),
+    encryptedPayload: text("encrypted_payload").notNull(),
+    status: emailOutboxStatusEnum("status").default("PENDING").notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).defaultNow().notNull(),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    lastError: varchar("last_error", { length: 200 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("email_outbox_delivery_idx").on(table.status, table.nextAttemptAt)]
+);
+
 export const workerRequests = pgTable(
   "worker_requests",
   {
@@ -195,6 +232,7 @@ export const quoteRequests = pgTable(
   {
     id: serial("id").primaryKey(),
     name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 160 }),
     phone: varchar("phone", { length: 40 }).notNull(),
     location: varchar("location", { length: 140 }).notNull(),
     serviceType: varchar("service_type", { length: 80 }).notNull(),

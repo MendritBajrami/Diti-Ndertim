@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { users, workerRequests } from "@/db/schema";
 import { reviewWorkerRequestSchema } from "@/lib/validation";
+import { escapeHtml, queueEmail } from "@/lib/email";
 
 export async function POST(
   request: Request,
@@ -105,6 +106,23 @@ export async function POST(
 
   if (!updated) {
     return NextResponse.json({ error: "Kërkesa u shqyrtua nga një administrator tjetër." }, { status: 409 });
+  }
+  const [manager] = await db.select({ email: users.email, name: users.name })
+    .from(users).where(eq(users.id, workerRequest.managerId)).limit(1);
+  if (manager?.email) {
+    const workerLabel = workerRequest.action === "ADD"
+      ? `${workerRequest.requestedName ?? "Punëtori"} (${workerRequest.requestedEmail ?? ""})`
+      : `punëtori #${workerRequest.workerId ?? ""}`;
+    try {
+      await queueEmail({
+        to: manager.email,
+        subject: `Kërkesa për punëtor u ${parsed.data.status === "APPROVED" ? "aprovua" : "refuzua"}`,
+        text: `Përshëndetje ${manager.name},\n\nKërkesa juaj për ${workerLabel} u ${parsed.data.status === "APPROVED" ? "aprovua" : "refuzua"} nga Superadmini.`,
+        html: `<p>Përshëndetje ${escapeHtml(manager.name)},</p><p>Kërkesa juaj për <strong>${escapeHtml(workerLabel)}</strong> u ${parsed.data.status === "APPROVED" ? "aprovua" : "refuzua"} nga Superadmini.</p>`,
+      });
+    } catch {
+      // Vendimi është ruajtur; emaili është njoftim ndihmës.
+    }
   }
   return NextResponse.json({ ok: true });
 }

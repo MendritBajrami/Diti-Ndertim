@@ -66,7 +66,7 @@ export function ManagerWorkersClient({
       setEmail("");
       setPassword("");
       setShowPassword(false);
-      setFeedback("Kërkesa për shtimin e punëtorit iu dërgua Superadminit.");
+      setFeedback("Kërkesa u ruajt në panel. Njoftimi me email dërgohet sapo shërbimi të jetë i disponueshëm.");
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Kërkesa nuk u dërgua.");
@@ -81,7 +81,7 @@ export function ManagerWorkersClient({
     setFeedback(null);
     try {
       await submitRequest({ action: "REMOVE", workerId });
-      setFeedback("Kërkesa për largimin e punëtorit iu dërgua Superadminit.");
+      setFeedback("Kërkesa u ruajt në panel. Njoftimi me email dërgohet sapo shërbimi të jetë i disponueshëm.");
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Kërkesa nuk u dërgua.");

@@ -574,6 +574,7 @@ export function ManagerDashboard({
                   <h3 className="mt-1 font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">
                     {q.name} — {q.phone}
                   </h3>
+                  {q.email && <p className="mt-0.5 text-xs text-concrete">Emaili: {q.email}</p>}
                   <p className="mt-1 text-sm text-concrete">{q.description}</p>
                 </div>
                 <select

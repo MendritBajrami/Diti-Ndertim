@@ -36,6 +36,20 @@
       "when": 1797557209155,
       "tag": "0004_majestic_doctor_octopus",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797562784578,
+      "tag": "0005_big_the_hunter",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797563169088,
+      "tag": "0006_clumsy_queen_noir",
+      "breakpoints": true
     }
   ]
 }

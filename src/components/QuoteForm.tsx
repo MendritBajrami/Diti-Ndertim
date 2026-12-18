@@ -22,6 +22,7 @@ export function QuoteForm({
     : "";
 
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
   const [serviceType, setServiceType] = useState(validDefault);
@@ -43,6 +44,7 @@ export function QuoteForm({
 
     const payload = {
       name,
+      email,
       phone,
       location,
       serviceType,
@@ -76,6 +78,7 @@ export function QuoteForm({
         ok?: boolean;
         error?: string;
         fieldErrors?: FieldErrors;
+        emailSent?: boolean;
       } | null;
 
       if (!response.ok) {
@@ -91,6 +94,7 @@ export function QuoteForm({
 
       setSubmitted(true);
       setName("");
+      setEmail("");
       setPhone("");
       setLocation("");
       setServiceType(validDefault);
@@ -207,6 +211,27 @@ export function QuoteForm({
               {fieldErrors.name}
             </p>
           )}
+        </div>
+
+        <div>
+          <label htmlFor="quote-email" className="block text-sm font-semibold text-charcoal">
+            Emaili (opsional)
+          </label>
+          <p className="mt-1 text-xs text-concrete">Për ta shqyrtuar kërkesën më shpejt, ju rekomandojmë të plotësoni emailin.</p>
+          <input
+            id="quote-email"
+            name="email"
+            type="email"
+            maxLength={160}
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? "error-email" : undefined}
+            className="mt-1.5 block min-h-[44px] w-full rounded-sm border border-stone-line bg-white px-3.5 py-2 text-sm text-charcoal"
+            placeholder="p.sh. emri@email.com"
+          />
+          {fieldErrors.email && <p id="error-email" className="mt-1.5 text-xs font-medium text-brick">{fieldErrors.email}</p>}
         </div>
 
         <div>
