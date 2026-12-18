@@ -94,8 +94,8 @@ export async function POST(request: Request) {
         await queueEmail({
           to: notifyEmail,
           subject: `Kërkesë e re për projekt #${savedQuote.id}`,
-          text: `Kërkesë e re nga ${parsed.data.name}\nTelefoni: ${parsed.data.phone}\nEmaili: ${parsed.data.email || "Nuk është dhënë"}\nLokacioni: ${parsed.data.location}\nShërbimi: ${parsed.data.serviceType}\nSipërfaqja: ${parsed.data.areaSqm || "Nuk është dhënë"}\n\n${parsed.data.description}`,
-          html: `<h2>Kërkesë e re për projekt #${savedQuote.id}</h2><p><strong>${escapeHtml(parsed.data.name)}</strong></p><p>Telefoni: ${escapeHtml(parsed.data.phone)}<br>Emaili: ${escapeHtml(parsed.data.email || "Nuk është dhënë")}<br>Lokacioni: ${escapeHtml(parsed.data.location)}<br>Shërbimi: ${escapeHtml(parsed.data.serviceType)}<br>Sipërfaqja: ${escapeHtml(parsed.data.areaSqm || "Nuk është dhënë")}</p><p>${escapeHtml(parsed.data.description).replace(/\n/g, "<br>")}</p>`,
+          text: `Kërkesë e re nga ${parsed.data.name}\nTelefoni: ${parsed.data.phone}\nEmaili: ${parsed.data.email || "Nuk është dhënë"}\nLokacioni: ${parsed.data.location}\nLloji i punës: ${parsed.data.serviceType}\nSipërfaqja: ${parsed.data.areaSqm || "Nuk është dhënë"}\n\nPërshkrimi i punës:\n${parsed.data.description}`,
+          html: `<h2>Kërkesë e re për projekt #${savedQuote.id}</h2><p><strong>${escapeHtml(parsed.data.name)}</strong></p><p>Telefoni: ${escapeHtml(parsed.data.phone)}<br>Emaili: ${escapeHtml(parsed.data.email || "Nuk është dhënë")}<br>Lokacioni: ${escapeHtml(parsed.data.location)}<br><strong>Lloji i punës:</strong> ${escapeHtml(parsed.data.serviceType)}<br>Sipërfaqja: ${escapeHtml(parsed.data.areaSqm || "Nuk është dhënë")}</p><p><strong>Përshkrimi i punës:</strong><br>${escapeHtml(parsed.data.description).replace(/\n/g, "<br>")}</p>`,
         });
         emailQueued = true;
       }
