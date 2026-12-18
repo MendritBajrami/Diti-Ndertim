@@ -13,7 +13,7 @@ const MONTHS = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", 
 const WEEKDAYS = ["Hë", "Ma", "Më", "En", "Pr", "Sh", "Di"];
 const dateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 
-export function ProjectCalendar({ entries, audience = "public" }: { entries: CalendarPeriod[]; audience?: "public" | "manager" | "admin" }) {
+export function ProjectCalendar({ entries, audience = "public", pendingCount = 0 }: { entries: CalendarPeriod[]; audience?: "public" | "manager" | "admin"; pendingCount?: number }) {
   const isStaff = audience !== "public";
   const today = new Date();
   const todayKey = dateKey(new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())));
@@ -80,7 +80,10 @@ export function ProjectCalendar({ entries, audience = "public" }: { entries: Cal
           <p className="mt-1 text-lg font-bold text-charcoal">{nextAvailable ? nextAvailable.toLocaleDateString("sq-AL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : isStaff ? "Pa të dhëna" : "Na kontaktoni për afatin"}</p>
         </div>
         {isStaff ? (
-          <a href="#calendar-management" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-sm font-semibold text-white hover:bg-brick-hover">{audience === "admin" ? entries.length > 0 ? "Menaxho kalendarin" : "Shto periudhë projekti" : "Kërko ndryshim në kalendar"}</a>
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-stone-line pt-5">
+            <div className="bg-white p-3"><p className="text-xs leading-snug text-concrete">Periudha në kalendar</p><p className="mt-1 text-xl font-bold text-charcoal">{entries.length}</p></div>
+            <div className="bg-white p-3"><p className="text-xs leading-snug text-concrete">{audience === "admin" ? "Kërkesa për shqyrtim" : "Kërkesa të mia në pritje"}</p><p className="mt-1 text-xl font-bold text-charcoal">{pendingCount}</p></div>
+          </div>
         ) : (
           <>
             <a href="/kerko-oferte" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-sm font-semibold text-white hover:bg-brick-hover">Kërko projekt</a>
