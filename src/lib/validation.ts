@@ -5,6 +5,22 @@ function normalizeText(value: string): string {
 }
 
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const kosovoMobilePhoneRegex = /^(?:\+3834[3-9]\d{6}|04[3-9]\d{6})$/;
+
+function normalizeKosovoPhoneNumber(value: string): string {
+  const compact = value.trim().replace(/[\s()-]/g, "");
+  if (/^\+3834[3-9]\d{6}$/.test(compact)) {
+    return `+383 ${compact.slice(4, 6)} ${compact.slice(6, 9)} ${compact.slice(9)}`;
+  }
+  if (/^04[3-9]\d{6}$/.test(compact)) {
+    return `${compact.slice(0, 3)} ${compact.slice(3, 6)} ${compact.slice(6)}`;
+  }
+  return compact;
+}
+
+export function isValidKosovoMobilePhone(value: string): boolean {
+  return kosovoMobilePhoneRegex.test(value.trim().replace(/[\s()-]/g, ""));
+}
 
 export const userRoleSchema = z.enum(["SUPERADMIN", "MENAGJERI", "PUNETORET"]);
 
@@ -24,16 +40,12 @@ export const quoteRequestSchema = z.object({
   ]).optional().default(""),
   phone: z
     .string()
-    .transform(normalizeText)
+    .transform(normalizeKosovoPhoneNumber)
     .pipe(
       z
         .string()
-        .min(6, "Ju lutemi shkruani një numër telefoni të vlefshëm.")
         .max(40, "Numri i telefonit është shumë i gjatë.")
-        .regex(
-          /^[+\d\s()\-/.]{6,40}$/,
-          "Numri i telefonit mund të përmbajë vetëm shifra, hapësira dhe + - ( )."
-        )
+        .regex(kosovoMobilePhoneRegex, "Përdorni numër mobil të Kosovës me shifrat e sakta, p.sh. 044 123 456 ose +383 44 123 456.")
     ),
   location: z
     .string()

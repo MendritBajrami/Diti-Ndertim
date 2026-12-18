@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { SERVICES, type ServiceItem } from "@/config/site";
-import { quoteRequestSchema } from "@/lib/validation";
+import { isValidKosovoMobilePhone, quoteRequestSchema } from "@/lib/validation";
 
 interface QuoteFormProps {
   defaultService?: string;
@@ -12,6 +12,28 @@ interface QuoteFormProps {
 }
 
 type FieldErrors = Partial<Record<string, string>>;
+
+const COMMON_EMAIL_DOMAIN_TYPOS: Record<string, string> = {
+  "gmial.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gmai.com": "gmail.com",
+  "gmail.con": "gmail.com",
+  "hotmal.com": "hotmail.com",
+  "hotmai.com": "hotmail.com",
+  "hotmail.con": "hotmail.com",
+  "yahoo.con": "yahoo.com",
+  "yaho.com": "yahoo.com",
+};
+
+function suggestEmailCorrection(value: string): string | null {
+  const trimmed = value.trim();
+  const atIndex = trimmed.lastIndexOf("@");
+  if (atIndex < 1) return null;
+  const localPart = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex + 1).toLowerCase();
+  const correctedDomain = COMMON_EMAIL_DOMAIN_TYPOS[domain];
+  return correctedDomain ? `${localPart}@${correctedDomain}` : null;
+}
 
 export function QuoteForm({
   defaultService = "",
@@ -23,6 +45,7 @@ export function QuoteForm({
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const emailSuggestion = suggestEmailCorrection(email);
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
   const [serviceType, setServiceType] = useState(validDefault);
@@ -231,6 +254,15 @@ export function QuoteForm({
             className="mt-1.5 block min-h-[44px] w-full rounded-sm border border-stone-line bg-white px-3.5 py-2 text-sm text-charcoal"
             placeholder="p.sh. emri@email.com"
           />
+          {emailSuggestion && !fieldErrors.email && (
+            <p role="status" className="mt-1.5 text-xs text-concrete">
+              Mos deshët të shkruani{" "}
+              <button type="button" onClick={() => setEmail(emailSuggestion)} className="font-semibold text-brick underline underline-offset-2">
+                {emailSuggestion}
+              </button>
+              ?
+            </p>
+          )}
           {fieldErrors.email && <p id="error-email" className="mt-1.5 text-xs font-medium text-brick">{fieldErrors.email}</p>}
         </div>
 
@@ -249,12 +281,24 @@ export function QuoteForm({
             maxLength={40}
             autoComplete="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setFieldErrors((current) => ({ ...current, phone: undefined }));
+            }}
+            onBlur={() => {
+              if (phone.trim() && !isValidKosovoMobilePhone(phone)) {
+                setFieldErrors((current) => ({
+                  ...current,
+                  phone: "Shkruani numër mobil të Kosovës me formatin 044 123 456 ose +383 44 123 456.",
+                }));
+              }
+            }}
             aria-invalid={Boolean(fieldErrors.phone)}
             aria-describedby={fieldErrors.phone ? "error-phone" : undefined}
             className="mt-1.5 block min-h-[44px] w-full rounded-sm border border-stone-line bg-white px-3.5 py-2 text-sm text-charcoal placeholder:text-concrete/70"
-            placeholder="p.sh. +383 44 000 000"
+            placeholder="p.sh. 044 123 456 ose +383 44 123 456"
           />
+          <p className="mt-1 text-xs text-concrete">Pranohen numrat mobilë 043–049 me 6 shifra pas prefiksit.</p>
           {fieldErrors.phone && (
             <p id="error-phone" className="mt-1.5 text-xs font-medium text-brick">
               {fieldErrors.phone}
