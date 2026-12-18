@@ -538,7 +538,10 @@ export function ManagerDashboard({
                         {q.name} — {q.phone}
                       </p>
                       <p className="text-xs text-concrete">
-                        {q.location} · {q.serviceType}
+                        {q.location}{" · "}
+                        {q.serviceType === "te-tjera"
+                          ? "Të tjera"
+                          : q.serviceType}
                       </p>
                     </li>
                   ))}

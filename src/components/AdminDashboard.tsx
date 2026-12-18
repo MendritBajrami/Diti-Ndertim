@@ -96,9 +96,10 @@ export function AdminDashboard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const serviceTitleMap = Object.fromEntries(
-    services.map((s) => [s.slug, s.title])
-  );
+  const serviceTitleMap = {
+    ...Object.fromEntries(services.map((s) => [s.slug, s.title])),
+    "te-tjera": "Të tjera",
+  };
 
   const newQuotesCount = quotes.filter((q) => q.status === "NEW").length;
   const publishedProjectsCount = projectsList.filter(

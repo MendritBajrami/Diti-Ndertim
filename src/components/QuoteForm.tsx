@@ -294,6 +294,7 @@ export function QuoteForm({
                 {service.title}
               </option>
             ))}
+            <option value="te-tjera">Të tjera</option>
           </select>
           {fieldErrors.serviceType && (
             <p
