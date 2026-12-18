@@ -13,7 +13,8 @@ const MONTHS = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", 
 const WEEKDAYS = ["Hë", "Ma", "Më", "En", "Pr", "Sh", "Di"];
 const dateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 
-export function ProjectCalendar({ entries }: { entries: CalendarPeriod[] }) {
+export function ProjectCalendar({ entries, audience = "public" }: { entries: CalendarPeriod[]; audience?: "public" | "manager" | "admin" }) {
+  const isStaff = audience !== "public";
   const today = new Date();
   const todayKey = dateKey(new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())));
   const [month, setMonth] = useState(() => new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1)));
@@ -65,15 +66,27 @@ export function ProjectCalendar({ entries }: { entries: CalendarPeriod[] }) {
         <div className="mt-4 flex flex-wrap gap-4 text-xs text-concrete">{entries.length > 0 && <span className="inline-flex items-center gap-2"><i className="h-3 w-3 bg-white ring-1 ring-stone-line" /> E lirë</span>}<span className="inline-flex items-center gap-2"><i className="h-3 w-3 bg-brick/20" />{entries.length > 0 ? " E zënë me projekt" : " Periudhat e zëna shfaqen këtu"}</span></div>
       </div>
       <aside className="border border-stone-line bg-surface p-6 sm:p-7">
-        <p className="text-xs font-semibold tracking-[0.14em] text-brick uppercase">Planifikimi i punës</p>
-        <h2 className="mt-3 font-[family-name:var(--font-manrope)] text-xl font-bold text-charcoal">Kur mund të fillojë projekti juaj?</h2>
-        <p className="mt-3 text-sm leading-relaxed text-concrete">{entries.length > 0 ? "Datat e shënuara tregojnë periudhat kur ekipi është i angazhuar me projekte. Afati përfundimtar konfirmohet pasi të shqyrtojmë kërkesën dhe punën në terren." : "Datat e disponueshmërisë nuk janë publikuar ende. Dërgoni kërkesën ose na kontaktoni për ta konfirmuar afatin."}</p>
+        <p className="text-xs font-semibold tracking-[0.14em] text-brick uppercase">{isStaff ? "Planifikimi i ekipeve" : "Planifikimi i punës"}</p>
+        <h2 className="mt-3 font-[family-name:var(--font-manrope)] text-xl font-bold text-charcoal">{isStaff ? "Disponueshmëria e ekipeve" : "Kur mund të fillojë projekti juaj?"}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-concrete">{isStaff
+          ? entries.length > 0
+            ? "Periudhat e shënuara janë të rezervuara për projektet e planifikuara. Përditësoni kalendarin më poshtë për të mbajtur të saktë planifikimin e ekipeve."
+            : "Nuk ka periudha projektesh të regjistruara ende. Shtoni periudhat e planifikuara në formularin më poshtë."
+          : entries.length > 0
+            ? "Datat e shënuara tregojnë periudhat kur ekipi është i angazhuar me projekte. Afati përfundimtar konfirmohet pasi të shqyrtojmë kërkesën dhe punën në terren."
+            : "Datat e disponueshmërisë nuk janë publikuar ende. Dërgoni kërkesën ose na kontaktoni për ta konfirmuar afatin."}</p>
         <div className="mt-6 border-t border-stone-line pt-5">
-          <p className="text-xs text-concrete">Hapësira e parë e lirë (7 ditë radhazi)</p>
-          <p className="mt-1 text-lg font-bold text-charcoal">{nextAvailable ? nextAvailable.toLocaleDateString("sq-AL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "Na kontaktoni për afatin"}</p>
+          <p className="text-xs text-concrete">{isStaff ? "Periudha e parë e lirë (7 ditë radhazi)" : "Hapësira e parë e lirë (7 ditë radhazi)"}</p>
+          <p className="mt-1 text-lg font-bold text-charcoal">{nextAvailable ? nextAvailable.toLocaleDateString("sq-AL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : isStaff ? "Pa të dhëna" : "Na kontaktoni për afatin"}</p>
         </div>
-        <a href="/kerko-oferte" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-sm font-semibold text-white hover:bg-brick-hover">Kërko projekt</a>
-        <p className="mt-3 text-xs leading-relaxed text-concrete">Kalendari përditësohet nga ekipi dhe është orientues. Data e fillimit caktohet pas vlerësimit të projektit.</p>
+        {isStaff ? (
+          <a href="#calendar-management" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-sm font-semibold text-white hover:bg-brick-hover">{audience === "admin" ? entries.length > 0 ? "Menaxho kalendarin" : "Shto periudhë projekti" : "Kërko ndryshim në kalendar"}</a>
+        ) : (
+          <>
+            <a href="/kerko-oferte" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-sm font-semibold text-white hover:bg-brick-hover">Kërko projekt</a>
+            <p className="mt-3 text-xs leading-relaxed text-concrete">Kalendari përditësohet nga ekipi dhe është orientues. Data e fillimit caktohet pas vlerësimit të projektit.</p>
+          </>
+        )}
       </aside>
     </section>
   );

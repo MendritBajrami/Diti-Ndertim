@@ -87,15 +87,15 @@ export function CalendarManagement({ mode, initialEntries, initialRequests }: Ca
   const pending = requests.filter((request) => request.status === "PENDING");
   const recent = requests.slice(0, mode === "admin" ? 10 : 6);
   return <div className="space-y-8">
-    <ProjectCalendar entries={entries} />
+    <ProjectCalendar entries={entries} audience={mode} />
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-      <form onSubmit={save} className="space-y-4 border border-stone-line bg-white p-5 sm:p-6">
-        <div><p className="text-xs font-semibold tracking-[0.14em] text-brick uppercase">Administrimi i kalendarit</p><h2 className="mt-2 font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">{mode === "admin" ? "Ndrysho periudhat e zëna" : "Kërko ndryshim të kalendarit"}</h2></div>
+      <form id="calendar-management" onSubmit={save} className="space-y-4 border border-stone-line bg-white p-5 sm:p-6">
+        <div><p className="text-xs font-semibold tracking-[0.14em] text-brick uppercase">{mode === "admin" ? "Administrimi i kalendarit" : "Kërkesë për superadminin"}</p><h2 className="mt-2 font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">{mode === "admin" ? "Menaxho periudhat e projekteve" : "Kërko ndryshim të kalendarit"}</h2></div>
         <label className="block text-sm font-medium text-charcoal">Veprimi<select value={action} onChange={(event) => setAction(event.target.value as CalendarAction)} className="mt-1.5 min-h-11 w-full border border-stone-line bg-white px-3 text-sm"><option value="ADD">Shto periudhë të zënë</option><option value="UPDATE">Ndrysho periudhë ekzistuese</option><option value="REMOVE">Hiq periudhë</option></select></label>
         {action !== "ADD" && <label className="block text-sm font-medium text-charcoal">Periudha<select required value={entryId} onChange={(event) => selectEntry(event.target.value)} className="mt-1.5 min-h-11 w-full border border-stone-line bg-white px-3 text-sm"><option value="">Zgjidh periudhën</option>{entries.map((entry) => <option key={entry.id} value={entry.id}>{displayDate(entry.startDate)} – {displayDate(entry.endDate)}</option>)}</select></label>}
         {action !== "REMOVE" && <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium text-charcoal">Nga data<input required type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1.5 min-h-11 w-full border border-stone-line bg-white px-3 text-sm" /></label><label className="block text-sm font-medium text-charcoal">Deri më<input required min={startDate || undefined} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1.5 min-h-11 w-full border border-stone-line bg-white px-3 text-sm" /></label></div>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}{message && <p role="status" className="text-sm text-green-800">{message}</p>}
-        <button disabled={busy || (action !== "ADD" && !selectedEntry)} className="min-h-11 w-full rounded-sm bg-brick px-4 text-sm font-semibold text-white hover:bg-brick-hover disabled:opacity-50">{busy ? "Duke ruajtur…" : mode === "manager" ? "Dërgo kërkesën për miratim" : "Ruaj në kalendar"}</button>
+        <button disabled={busy || (action !== "ADD" && !selectedEntry)} className="min-h-11 w-full rounded-sm bg-brick px-4 text-sm font-semibold text-white hover:bg-brick-hover disabled:opacity-50">{busy ? "Duke ruajtur…" : mode === "manager" ? "Dërgo kërkesën për miratim" : action === "ADD" ? "Shto periudhën në kalendar" : action === "UPDATE" ? "Ruaj ndryshimet" : "Hiq periudhën nga kalendari"}</button>
         {mode === "manager" && <p className="text-xs leading-relaxed text-concrete">Ndryshimi shfaqet në kalendarin publik vetëm pasi të miratohet nga superadmini.</p>}
       </form>
       <section className="border border-stone-line bg-white p-5 sm:p-6">
