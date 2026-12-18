@@ -71,6 +71,12 @@ export function Navbar() {
           >
             Kërko projekt
           </Link>
+          <Link
+            href="/admin/login"
+            className="text-sm font-medium text-concrete transition-colors hover:text-brick"
+          >
+            Hyrja për ekipin
+          </Link>
         </nav>
 
         <button
@@ -121,6 +127,15 @@ export function Navbar() {
                 className="flex min-h-[44px] w-full items-center justify-center rounded-sm bg-brick px-4 py-2.5 text-base font-semibold text-white transition-colors hover:bg-brick-hover"
               >
                 Kërko projekt
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/admin/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[44px] items-center rounded-sm px-3 text-base font-medium text-concrete hover:bg-stone-bg hover:text-brick"
+              >
+                Hyrja për ekipin
               </Link>
             </li>
           </ul>

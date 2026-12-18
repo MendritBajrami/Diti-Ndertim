@@ -109,6 +109,9 @@ export async function Footer() {
               <Link href="/kerko-oferte" className="text-charcoal hover:text-brick">
                 Kërko projekt
               </Link>
+              <Link href="/admin/login" className="text-charcoal hover:text-brick">
+                Hyrja për ekipin
+              </Link>
               <Link href="/privatesia" className="text-charcoal hover:text-brick">
                 Privatësia
               </Link>
