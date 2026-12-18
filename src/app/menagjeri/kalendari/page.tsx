@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { asc, desc, eq, gte } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { projectCalendarEntries, projectCalendarRequests } from "@/db/schema";
@@ -18,9 +18,8 @@ export default async function ManagerCalendarPage() {
   let requests: { id: number; entryId: number | null; action: "ADD" | "UPDATE" | "REMOVE"; startDate: string | null; endDate: string | null; status: "PENDING" | "APPROVED" | "REJECTED"; createdAt: Date }[] = [];
   if (isDatabaseConfigured()) {
     const db = getDb();
-    const today = new Date().toISOString().slice(0, 10);
     const [entryRows, requestRows] = await Promise.all([
-      db.select({ id: projectCalendarEntries.id, startDate: projectCalendarEntries.startDate, endDate: projectCalendarEntries.endDate }).from(projectCalendarEntries).where(gte(projectCalendarEntries.endDate, today)).orderBy(asc(projectCalendarEntries.startDate)),
+      db.select({ id: projectCalendarEntries.id, startDate: projectCalendarEntries.startDate, endDate: projectCalendarEntries.endDate }).from(projectCalendarEntries).orderBy(asc(projectCalendarEntries.startDate)),
       db.select().from(projectCalendarRequests).where(eq(projectCalendarRequests.managerId, session.userId)).orderBy(desc(projectCalendarRequests.createdAt)),
     ]);
     entries = entryRows;

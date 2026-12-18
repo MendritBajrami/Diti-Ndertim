@@ -13,7 +13,7 @@ const MONTHS = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", 
 const WEEKDAYS = ["Hë", "Ma", "Më", "En", "Pr", "Sh", "Di"];
 const dateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 
-export function ProjectCalendar({ entries, audience = "public", pendingCount = 0 }: { entries: CalendarPeriod[]; audience?: "public" | "manager" | "admin"; pendingCount?: number }) {
+export function ProjectCalendar({ entries, audience = "public" }: { entries: CalendarPeriod[]; audience?: "public" | "manager" | "admin" }) {
   const isStaff = audience !== "public";
   const today = new Date();
   const todayKey = dateKey(new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())));
@@ -27,6 +27,15 @@ export function ProjectCalendar({ entries, audience = "public", pendingCount = 0
       return day < 1 || day > count ? null : new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), day));
     });
   }, [month]);
+  const monthPeriodCounts = useMemo(() => {
+    const totalDays = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
+    let busyDays = 0;
+    for (let day = 1; day <= totalDays; day += 1) {
+      const key = dateKey(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), day)));
+      if (entries.some((entry) => entry.startDate <= key && entry.endDate >= key)) busyDays += 1;
+    }
+    return { busyDays, freeDays: totalDays - busyDays };
+  }, [entries, month]);
   const nextAvailable = useMemo(() => {
     if (entries.length === 0) return null;
     for (let offset = 0; offset < 365; offset += 1) {
@@ -81,8 +90,8 @@ export function ProjectCalendar({ entries, audience = "public", pendingCount = 0
         </div>
         {isStaff ? (
           <div className="mt-6 grid grid-cols-2 gap-3 border-t border-stone-line pt-5">
-            <div className="bg-white p-3"><p className="text-xs leading-snug text-concrete">Periudha në kalendar</p><p className="mt-1 text-xl font-bold text-charcoal">{entries.length}</p></div>
-            <div className="bg-white p-3"><p className="text-xs leading-snug text-concrete">{audience === "admin" ? "Kërkesa për shqyrtim" : "Kërkesa të mia në pritje"}</p><p className="mt-1 text-xl font-bold text-charcoal">{pendingCount}</p></div>
+            <div className="bg-white p-3"><p className="text-xs leading-snug text-concrete">Periudhat e zëna <span className="block text-[10px]">(ditë në {MONTHS[month.getUTCMonth()]})</span></p><p className="mt-1 text-xl font-bold text-charcoal">{monthPeriodCounts.busyDays}</p></div>
+            <div className="bg-white p-3"><p className="text-xs leading-snug text-concrete">Periudhat e lira <span className="block text-[10px]">(ditë në {MONTHS[month.getUTCMonth()]})</span></p><p className="mt-1 text-xl font-bold text-charcoal">{monthPeriodCounts.freeDays}</p></div>
           </div>
         ) : (
           <>

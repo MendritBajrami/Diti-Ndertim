@@ -87,7 +87,7 @@ export function CalendarManagement({ mode, initialEntries, initialRequests }: Ca
   const pending = requests.filter((request) => request.status === "PENDING");
   const recent = requests.slice(0, mode === "admin" ? 10 : 6);
   return <div className="space-y-8">
-    <ProjectCalendar entries={entries} audience={mode} pendingCount={pending.length} />
+    <ProjectCalendar entries={entries} audience={mode} />
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
       <form id="calendar-management" onSubmit={save} className="space-y-4 border border-stone-line bg-white p-5 sm:p-6">
         <div><p className="text-xs font-semibold tracking-[0.14em] text-brick uppercase">{mode === "admin" ? "Administrimi i kalendarit" : "Kërkesë për superadminin"}</p><h2 className="mt-2 font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">{mode === "admin" ? "Menaxho periudhat e projekteve" : "Kërko ndryshim të kalendarit"}</h2></div>
