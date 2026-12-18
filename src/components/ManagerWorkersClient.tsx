@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, UserRound, UserRoundX } from "lucide-react";
+import { Eye, EyeOff, Plus, UserRound, UserRoundX } from "lucide-react";
 import { PortalHeader } from "@/components/PortalHeader";
 
 interface ManagerWorkerRequest {
@@ -30,6 +30,7 @@ export function ManagerWorkersClient({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [busyWorkerId, setBusyWorkerId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function ManagerWorkersClient({
       setName("");
       setEmail("");
       setPassword("");
+      setShowPassword(false);
       setFeedback("Kërkesa për shtimin e punëtorit iu dërgua Superadminit.");
       router.refresh();
     } catch (e) {
@@ -119,7 +121,12 @@ export function ManagerWorkersClient({
             </label>
             <label className="text-xs font-semibold text-charcoal">
               Fjalëkalimi (minimum 10 karaktere)
-              <input required type="password" minLength={10} maxLength={200} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm font-normal" />
+              <span className="mt-1.5 flex min-h-[42px] w-full overflow-hidden rounded-sm border border-stone-line bg-white focus-within:border-charcoal">
+                <input required type={showPassword ? "text" : "password"} minLength={10} maxLength={200} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-0 flex-1 bg-transparent px-3 text-sm font-normal outline-none" />
+                <button type="button" aria-label={showPassword ? "Fshih fjalëkalimin" : "Shfaq fjalëkalimin"} aria-pressed={showPassword} onClick={() => setShowPassword((shown) => !shown)} className="inline-flex w-11 shrink-0 items-center justify-center text-concrete hover:text-charcoal">
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              </span>
             </label>
             <button type="submit" disabled={busy} className="mt-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-sm bg-brick px-4 text-xs font-semibold text-white disabled:opacity-60">
               <Plus className="h-4 w-4" aria-hidden="true" />

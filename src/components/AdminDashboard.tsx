@@ -1069,9 +1069,14 @@ export function AdminDashboard({
                         </p>
                         <h3 className="mt-1 font-semibold text-charcoal">
                           {request.action === "ADD"
-                            ? `${request.requestedName} · ${request.requestedEmail}`
+                            ? request.requestedName ?? "Emri i punëtorit mungon"
                             : request.workerName ?? "Punëtor"}
                         </h3>
+                        {request.action === "ADD" && (
+                          <p className="mt-0.5 text-sm text-concrete">
+                            Emaili: {request.requestedEmail ?? "Nuk është dhënë"}
+                          </p>
+                        )}
                         <p className="mt-1 text-xs text-concrete">
                           Kërkoi: {request.managerName} · {new Date(request.createdAt).toLocaleString("sq-AL")}
                         </p>
