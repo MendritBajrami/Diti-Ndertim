@@ -87,7 +87,6 @@ export function AdminDashboard({
 
   const [projectsList, setProjectsList] = useState<Project[]>(initialProjects);
   const [workerRequests, setWorkerRequests] = useState(initialWorkerRequests);
-  const [workerPasswords, setWorkerPasswords] = useState<Record<number, string>>({});
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<
@@ -96,15 +95,14 @@ export function AdminDashboard({
 
   async function handleWorkerRequestReview(
     requestId: number,
-    status: "APPROVED" | "REJECTED",
-    password?: string
+    status: "APPROVED" | "REJECTED"
   ) {
     setErrorMsg(null);
     setFeedback(null);
     const response = await fetch(`/api/admin/worker-requests/${requestId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, password }),
+      body: JSON.stringify({ status }),
     });
     const data = (await response.json().catch(() => null)) as { error?: string } | null;
     if (!response.ok) {
@@ -112,11 +110,6 @@ export function AdminDashboard({
       return;
     }
     setWorkerRequests((current) => current.filter((item) => item.id !== requestId));
-    setWorkerPasswords((current) => {
-      const next = { ...current };
-      delete next[requestId];
-      return next;
-    });
     setFeedback(status === "APPROVED" ? "Kërkesa për punëtor u miratua." : "Kërkesa për punëtor u refuzua.");
   }
 
@@ -1082,26 +1075,17 @@ export function AdminDashboard({
                         <p className="mt-1 text-xs text-concrete">
                           Kërkoi: {request.managerName} · {new Date(request.createdAt).toLocaleString("sq-AL")}
                         </p>
+                        {request.action === "ADD" && (
+                          <p className="mt-1 text-xs text-concrete">
+                            Fjalëkalimi është vendosur nga menaxheri; aprovojeni ose refuzojeni kërkesën.
+                          </p>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        {request.action === "ADD" && (
-                          <input
-                            type="password"
-                            minLength={10}
-                            maxLength={200}
-                            required
-                            aria-label={`Fjalëkalimi për ${request.requestedName ?? "punëtorin"}`}
-                            placeholder="Fjalëkalimi (min. 10)"
-                            value={workerPasswords[request.id] ?? ""}
-                            onChange={(e) => setWorkerPasswords((current) => ({ ...current, [request.id]: e.target.value }))}
-                            className="min-h-[38px] w-52 rounded-sm border border-stone-line bg-white px-3 text-xs"
-                          />
-                        )}
                         <button
                           type="button"
-                          onClick={() => handleWorkerRequestReview(request.id, "APPROVED", workerPasswords[request.id])}
-                          disabled={request.action === "ADD" && (workerPasswords[request.id] ?? "").length < 10}
-                          className="min-h-[38px] rounded-sm bg-charcoal px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          onClick={() => handleWorkerRequestReview(request.id, "APPROVED")}
+                          className="min-h-[38px] rounded-sm bg-charcoal px-3 text-xs font-semibold text-white"
                         >
                           Aprovo
                         </button>

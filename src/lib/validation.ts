@@ -328,6 +328,7 @@ export const createWorkerRequestSchema = z.discriminatedUnion("action", [
       .transform(normalizeText)
       .pipe(z.string().min(2).max(120)),
     email: z.string().trim().toLowerCase().email().max(160),
+    password: z.string().min(10).max(200),
   }),
   z.object({
     action: z.literal("REMOVE"),
@@ -337,7 +338,6 @@ export const createWorkerRequestSchema = z.discriminatedUnion("action", [
 
 export const reviewWorkerRequestSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED"]),
-  password: z.string().min(10).max(200).optional(),
 });
 
 export const taskStatusSchema = z.enum([

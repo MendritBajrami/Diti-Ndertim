@@ -125,6 +125,7 @@ export const workerRequests = pgTable(
     }),
     requestedName: varchar("requested_name", { length: 120 }),
     requestedEmail: varchar("requested_email", { length: 160 }),
+    passwordHash: text("password_hash"),
     status: workerRequestStatusEnum("status").default("PENDING").notNull(),
     reviewedById: integer("reviewed_by_id").references(() => users.id, {
       onDelete: "set null",

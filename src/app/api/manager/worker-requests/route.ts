@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
-import { requireRole } from "@/lib/auth";
+import { hashPassword, requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { users, workerRequests } from "@/db/schema";
 import { createWorkerRequestSchema } from "@/lib/validation";
@@ -57,7 +57,16 @@ export async function POST(request: Request) {
       action: "ADD",
       requestedName: parsed.data.name,
       requestedEmail: parsed.data.email,
-    }).returning();
+      passwordHash: hashPassword(parsed.data.password),
+    }).returning({
+      id: workerRequests.id,
+      managerId: workerRequests.managerId,
+      action: workerRequests.action,
+      requestedName: workerRequests.requestedName,
+      requestedEmail: workerRequests.requestedEmail,
+      status: workerRequests.status,
+      createdAt: workerRequests.createdAt,
+    });
     return NextResponse.json({ ok: true, request: created }, { status: 201 });
   }
 
@@ -74,7 +83,14 @@ export async function POST(request: Request) {
     managerId: session.userId,
     action: "REMOVE",
     workerId: worker.id,
-  }).returning();
+  }).returning({
+    id: workerRequests.id,
+    managerId: workerRequests.managerId,
+    action: workerRequests.action,
+    workerId: workerRequests.workerId,
+    status: workerRequests.status,
+    createdAt: workerRequests.createdAt,
+  });
   return NextResponse.json({ ok: true, request: created }, { status: 201 });
 }
 
@@ -92,5 +108,9 @@ export async function GET() {
     eq(workerRequests.managerId, session.userId),
     eq(workerRequests.status, "PENDING")
   )).orderBy(desc(workerRequests.createdAt));
-  return NextResponse.json({ requests: rows });
+  return NextResponse.json({
+    requests: rows.map(({ id, managerId, action, workerId, requestedName, requestedEmail, status, reviewedById, reviewedAt, createdAt }) => ({
+      id, managerId, action, workerId, requestedName, requestedEmail, status, reviewedById, reviewedAt, createdAt,
+    })),
+  });
 }

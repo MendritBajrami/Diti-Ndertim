@@ -22,9 +22,16 @@ export async function GET() {
   const nameById = Object.fromEntries(people.map((person) => [person.id, person.name]));
   return NextResponse.json({
     requests: requests.map((item) => ({
-      ...item,
+      id: item.id,
+      action: item.action,
+      managerId: item.managerId,
       managerName: nameById[item.managerId] ?? "Menaxher",
+      workerId: item.workerId,
       workerName: item.workerId ? nameById[item.workerId] ?? "Punëtor" : null,
+      requestedName: item.requestedName,
+      requestedEmail: item.requestedEmail,
+      status: item.status,
+      createdAt: item.createdAt,
     })),
   });
 }

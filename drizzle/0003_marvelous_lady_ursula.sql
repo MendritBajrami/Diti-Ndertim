@@ -1,0 +1,1 @@
+ALTER TABLE "worker_requests" ADD COLUMN "password_hash" text;

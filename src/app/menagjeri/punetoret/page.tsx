@@ -20,10 +20,16 @@ export default async function ManagerWorkersPage() {
   if (session.role !== "MENAGJERI") redirect("/punetoret");
 
   let workers: { id: number; name: string; email: string }[] = [];
-  let pendingRequests: (typeof workerRequests.$inferSelect)[] = [];
+  let pendingRequests: {
+    id: number;
+    action: "ADD" | "REMOVE";
+    workerId: number | null;
+    requestedName: string | null;
+    requestedEmail: string | null;
+  }[] = [];
   if (isDatabaseConfigured()) {
     const db = getDb();
-    [workers, pendingRequests] = await Promise.all([
+    const [workerRows, requestRows] = await Promise.all([
       db.select({ id: users.id, name: users.name, email: users.email })
         .from(users)
         .where(and(eq(users.role, "PUNETORET"), eq(users.active, true)))
@@ -33,6 +39,14 @@ export default async function ManagerWorkersPage() {
         eq(workerRequests.status, "PENDING")
       )).orderBy(desc(workerRequests.createdAt)),
     ]);
+    workers = workerRows;
+    pendingRequests = requestRows.map((request) => ({
+      id: request.id,
+      action: request.action,
+      workerId: request.workerId,
+      requestedName: request.requestedName,
+      requestedEmail: request.requestedEmail,
+    }));
   }
 
   return (

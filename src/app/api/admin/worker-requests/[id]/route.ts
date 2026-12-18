@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { hashPassword, requireRole } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { users, workerRequests } from "@/db/schema";
 import { reviewWorkerRequestSchema } from "@/lib/validation";
@@ -44,8 +44,8 @@ export async function POST(
   }
 
   if (parsed.data.status === "APPROVED" && workerRequest.action === "ADD") {
-    if (!parsed.data.password || parsed.data.password.length < 10) {
-      return NextResponse.json({ error: "Vendosni fjalëkalim me të paktën 10 karaktere për llogarinë e re." }, { status: 400 });
+    if (!workerRequest.passwordHash) {
+      return NextResponse.json({ error: "Kërkesës i mungon fjalëkalimi i sigurt." }, { status: 400 });
     }
     const [existing] = await db.select({
       id: users.id,
@@ -57,7 +57,7 @@ export async function POST(
       await db.insert(users).values({
         name: workerRequest.requestedName ?? "Punëtor",
         email: workerRequest.requestedEmail!,
-        passwordHash: hashPassword(parsed.data.password),
+        passwordHash: workerRequest.passwordHash,
         role: "PUNETORET",
         active: true,
         sessionVersion: 1,
@@ -95,6 +95,7 @@ export async function POST(
 
   const [updated] = await db.update(workerRequests).set({
     status: parsed.data.status,
+    passwordHash: null,
     reviewedById: session.userId,
     reviewedAt: new Date(),
   }).where(and(

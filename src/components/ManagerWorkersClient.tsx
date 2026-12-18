@@ -4,13 +4,20 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, UserRound, UserRoundX } from "lucide-react";
 import { PortalHeader } from "@/components/PortalHeader";
-import type { WorkerRequest } from "@/db/schema";
+
+interface ManagerWorkerRequest {
+  id: number;
+  action: "ADD" | "REMOVE";
+  workerId: number | null;
+  requestedName: string | null;
+  requestedEmail: string | null;
+}
 
 interface ManagerWorkersClientProps {
   userName: string;
   userEmail: string;
   workers: { id: number; name: string; email: string }[];
-  pendingRequests: WorkerRequest[];
+  pendingRequests: ManagerWorkerRequest[];
 }
 
 export function ManagerWorkersClient({
@@ -22,6 +29,7 @@ export function ManagerWorkersClient({
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [busyWorkerId, setBusyWorkerId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -50,9 +58,10 @@ export function ManagerWorkersClient({
     setError(null);
     setFeedback(null);
     try {
-      await submitRequest({ action: "ADD", name, email });
+      await submitRequest({ action: "ADD", name, email, password });
       setName("");
       setEmail("");
+      setPassword("");
       setFeedback("Kërkesa për shtimin e punëtorit iu dërgua Superadminit.");
       router.refresh();
     } catch (e) {
@@ -98,7 +107,8 @@ export function ManagerWorkersClient({
 
         <section className="mt-6 rounded-sm border border-stone-line bg-surface p-5">
           <h2 className="font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">Kërko shtimin e punëtorit</h2>
-          <form onSubmit={handleAdd} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <p className="mt-1 text-sm text-concrete">Llogaria dhe fjalëkalimi aktivizohen pasi Superadmini ta miratojë kërkesën.</p>
+          <form onSubmit={handleAdd} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
             <label className="text-xs font-semibold text-charcoal">
               Emri i plotë
               <input required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm font-normal" />
@@ -106,6 +116,10 @@ export function ManagerWorkersClient({
             <label className="text-xs font-semibold text-charcoal">
               Emaili
               <input required type="email" maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold text-charcoal">
+              Fjalëkalimi (minimum 10 karaktere)
+              <input required type="password" minLength={10} maxLength={200} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm font-normal" />
             </label>
             <button type="submit" disabled={busy} className="mt-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-sm bg-brick px-4 text-xs font-semibold text-white disabled:opacity-60">
               <Plus className="h-4 w-4" aria-hidden="true" />
