@@ -96,7 +96,7 @@ export function AdminDashboard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const serviceTitleMap = {
+  const serviceTitleMap: Record<string, string> = {
     ...Object.fromEntries(services.map((s) => [s.slug, s.title])),
     "te-tjera": "Të tjera",
   };
