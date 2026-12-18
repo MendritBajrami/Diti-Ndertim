@@ -40,6 +40,8 @@ export const quoteRequestSchema = z.object({
   ]).optional().default(""),
   phone: z
     .string()
+    .trim()
+    .min(1, "Ju lutemi shkruani numrin e telefonit.")
     .transform(normalizeKosovoPhoneNumber)
     .pipe(
       z
