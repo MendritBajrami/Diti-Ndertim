@@ -377,6 +377,22 @@ export const reviewWorkerRequestSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED"]),
 });
 
+const calendarDateRange = {
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+};
+
+export const projectCalendarRangeSchema = z.object(calendarDateRange).refine(
+  ({ startDate, endDate }) => startDate <= endDate,
+  { message: "Data e përfundimit duhet të jetë pas datës së fillimit.", path: ["endDate"] }
+);
+
+export const projectCalendarRequestSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("ADD"), ...calendarDateRange }),
+  z.object({ action: z.literal("UPDATE"), entryId: z.coerce.number().int().positive(), ...calendarDateRange }),
+  z.object({ action: z.literal("REMOVE"), entryId: z.coerce.number().int().positive() }),
+]);
+
 export const taskStatusSchema = z.enum([
   "TODO",
   "IN_PROGRESS",

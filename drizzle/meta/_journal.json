@@ -50,6 +50,13 @@
       "when": 1797563169088,
       "tag": "0006_clumsy_queen_noir",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797622978692,
+      "tag": "0007_zippy_ultimatum",
+      "breakpoints": true
     }
   ]
 }

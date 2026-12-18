@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { href: "/", label: "Ballina" },
   { href: "/sherbimet", label: "Shërbimet" },
   { href: "/projektet", label: "Projektet" },
+  { href: "/kalendari", label: "Kalendari" },
   { href: "/rreth-nesh", label: "Rreth nesh" },
   { href: "/kontakt", label: "Kontakt" },
 ];

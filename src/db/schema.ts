@@ -7,6 +7,7 @@ import {
   integer,
   boolean,
   timestamp,
+  date,
   jsonb,
   index,
   uniqueIndex,
@@ -289,6 +290,43 @@ export const projects = pgTable(
 
 export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
+
+export const projectCalendarEntries = pgTable(
+  "project_calendar_entries",
+  {
+    id: serial("id").primaryKey(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    createdById: integer("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    updatedById: integer("updated_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("project_calendar_dates_idx").on(table.startDate, table.endDate)]
+);
+
+export type ProjectCalendarEntry = typeof projectCalendarEntries.$inferSelect;
+
+export const projectCalendarActionEnum = pgEnum("project_calendar_action", ["ADD", "UPDATE", "REMOVE"]);
+
+export const projectCalendarRequests = pgTable(
+  "project_calendar_requests",
+  {
+    id: serial("id").primaryKey(),
+    managerId: integer("manager_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    action: projectCalendarActionEnum("action").notNull(),
+    entryId: integer("entry_id").references(() => projectCalendarEntries.id, { onDelete: "set null" }),
+    startDate: date("start_date"),
+    endDate: date("end_date"),
+    status: workerRequestStatusEnum("status").default("PENDING").notNull(),
+    reviewedById: integer("reviewed_by_id").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("project_calendar_requests_status_idx").on(table.status, table.createdAt)]
+);
+
+export type ProjectCalendarRequest = typeof projectCalendarRequests.$inferSelect;
 
 export const projectAssignments = pgTable(
   "project_assignments",

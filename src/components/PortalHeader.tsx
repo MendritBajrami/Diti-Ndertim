@@ -29,6 +29,7 @@ export function PortalHeader({
     role === "SUPERADMIN"
       ? [
           { href: "/admin", label: "Kërkesat & Projektet" },
+          { href: "/admin/kalendari", label: "Kalendari" },
           { href: "/admin/kontaktet", label: "Kontaktet" },
           { href: "/admin/sherbimet", label: "Shërbimet" },
           { href: "/admin/perdoruesit", label: "Përdoruesit" },
@@ -38,6 +39,7 @@ export function PortalHeader({
       : role === "MENAGJERI"
         ? [
             { href: "/menagjeri", label: "Paneli i Menaxherit" },
+            { href: "/menagjeri/kalendari", label: "Kalendari" },
             { href: "/menagjeri/punetoret", label: "Punëtorët" },
           ]
         : [{ href: "/punetoret", label: "Detyrat e mia" }];
