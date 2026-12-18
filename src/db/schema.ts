@@ -20,6 +20,23 @@ export const userRoleEnum = pgEnum("user_role", [
 
 export type UserRole = (typeof userRoleEnum.enumValues)[number];
 
+export const workerRequestActionEnum = pgEnum("worker_request_action", [
+  "ADD",
+  "REMOVE",
+]);
+
+export type WorkerRequestAction =
+  (typeof workerRequestActionEnum.enumValues)[number];
+
+export const workerRequestStatusEnum = pgEnum("worker_request_status", [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+]);
+
+export type WorkerRequestStatus =
+  (typeof workerRequestStatusEnum.enumValues)[number];
+
 export const quoteStatusEnum = pgEnum("quote_status", [
   "NEW",
   "CONTACTED",
@@ -94,6 +111,37 @@ export const users = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+
+export const workerRequests = pgTable(
+  "worker_requests",
+  {
+    id: serial("id").primaryKey(),
+    managerId: integer("manager_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    action: workerRequestActionEnum("action").notNull(),
+    workerId: integer("worker_id").references(() => users.id, {
+      onDelete: "restrict",
+    }),
+    requestedName: varchar("requested_name", { length: 120 }),
+    requestedEmail: varchar("requested_email", { length: 160 }),
+    status: workerRequestStatusEnum("status").default("PENDING").notNull(),
+    reviewedById: integer("reviewed_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("worker_requests_status_idx").on(table.status, table.createdAt),
+    index("worker_requests_manager_idx").on(table.managerId, table.createdAt),
+  ]
+);
+
+export type WorkerRequest = typeof workerRequests.$inferSelect;
+export type NewWorkerRequest = typeof workerRequests.$inferInsert;
 
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),

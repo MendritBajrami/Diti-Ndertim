@@ -111,6 +111,24 @@ export const SERVICES: ServiceItem[] = [
     suitableFor:
       "Renovime të plota të banesave, shtëpive ekzistuese dhe lokaleve.",
   },
+  {
+    slug: "pune-dhe-rregullime-te-vogla",
+    code: "07",
+    title: "Punë dhe rregullime të vogla",
+    shortDescription:
+      "Ndërhyrje të shpejta dhe mirëmbajtje të përditshme për shtëpi, banesa dhe lokale.",
+    fullDescription:
+      "Realizojmë ndërhyrje të shpejta dhe mirëmbajtje të përditshme në shtëpi, banesa dhe lokale. Nuk nevojitet një projekt i madh për të na kontaktuar — merremi me po të njëjtin kujdes edhe me riparime të vogla dhe korrigjime teknike.",
+    scope: [
+      "Riparim i çarjeve, suvatimeve të dëmtuara dhe mbyllje e hapjeve pas punimeve teknike",
+      "Zëvendësim i pllakave të thyera, ri-fugim dhe silikonim i banjove e kuzhinave",
+      "Ndërrim i rubinetave, sifoneve, mekanizmave të WC-së dhe eliminim i rrjedhjeve të vogla",
+      "Rregullime të vogla murature, gletimi dhe lyerje lokale e mureve ose tavaneve",
+      "Punime të tjera të vogla dhe rregullime të ndryshme sipas nevojave konkrete të objektit",
+    ],
+    suitableFor:
+      "Riparime të shpejta shtëpiake, mirëmbajtje të banesave, dëmtime pas instalimeve dhe punë të vogla ditore.",
+  },
 ];
 
 export function getServiceBySlug(slug: string): ServiceItem | undefined {

@@ -11,6 +11,7 @@ import type {
   ProjectPublicationStatus,
   QuoteRequest,
   QuoteStatus,
+  WorkerRequestAction,
 } from "@/db/schema";
 
 interface AdminDashboardProps {
@@ -18,8 +19,20 @@ interface AdminDashboardProps {
   userEmail: string;
   initialQuotes: QuoteRequest[];
   initialProjects: Project[];
+  initialWorkerRequests: AdminWorkerRequest[];
   services: ServiceItem[];
   databaseConfigured: boolean;
+}
+
+export interface AdminWorkerRequest {
+  id: number;
+  action: WorkerRequestAction;
+  managerName: string;
+  workerId: number | null;
+  workerName: string | null;
+  requestedName: string | null;
+  requestedEmail: string | null;
+  createdAt: Date | string;
 }
 
 const STATUS_LABELS: Record<QuoteStatus, string> = {
@@ -59,10 +72,11 @@ export function AdminDashboard({
   userEmail,
   initialQuotes,
   initialProjects,
+  initialWorkerRequests,
   services,
   databaseConfigured,
 }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<"quotes" | "projects">("quotes");
+  const [activeTab, setActiveTab] = useState<"quotes" | "projects" | "workers">("quotes");
 
   const [quotes, setQuotes] = useState<QuoteRequest[]>(initialQuotes);
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | "ALL">("ALL");
@@ -72,11 +86,39 @@ export function AdminDashboard({
   >(null);
 
   const [projectsList, setProjectsList] = useState<Project[]>(initialProjects);
+  const [workerRequests, setWorkerRequests] = useState(initialWorkerRequests);
+  const [workerPasswords, setWorkerPasswords] = useState<Record<number, string>>({});
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<
     number | null
   >(null);
+
+  async function handleWorkerRequestReview(
+    requestId: number,
+    status: "APPROVED" | "REJECTED",
+    password?: string
+  ) {
+    setErrorMsg(null);
+    setFeedback(null);
+    const response = await fetch(`/api/admin/worker-requests/${requestId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, password }),
+    });
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    if (!response.ok) {
+      setErrorMsg(data?.error ?? "Kërkesa nuk u shqyrtua.");
+      return;
+    }
+    setWorkerRequests((current) => current.filter((item) => item.id !== requestId));
+    setWorkerPasswords((current) => {
+      const next = { ...current };
+      delete next[requestId];
+      return next;
+    });
+    setFeedback(status === "APPROVED" ? "Kërkesa për punëtor u miratua." : "Kërkesa për punëtor u refuzua.");
+  }
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -405,6 +447,17 @@ export function AdminDashboard({
             }`}
           >
             Projektet dhe miratimi ({projectsList.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("workers")}
+            className={`min-h-[44px] border-b-2 px-4 text-sm font-semibold transition-colors ${
+              activeTab === "workers"
+                ? "border-brick text-brick"
+                : "border-transparent text-concrete hover:text-charcoal"
+            }`}
+          >
+            Kërkesat për punëtorë ({workerRequests.length})
           </button>
         </div>
 
@@ -999,6 +1052,71 @@ export function AdminDashboard({
                   </article>
                 ))}
               </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === "workers" && (
+          <section className="mt-6">
+            <h2 className="font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">
+              Kërkesat për shtim ose largim të punëtorëve
+            </h2>
+            {workerRequests.length === 0 ? (
+              <p className="mt-4 rounded-sm border border-stone-line bg-surface p-6 text-sm text-concrete">
+                Nuk ka kërkesa për punëtorë në pritje.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {workerRequests.map((request) => (
+                  <li key={request.id} className="rounded-sm border border-stone-line bg-surface p-5">
+                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+                      <div>
+                        <p className="text-xs font-semibold uppercase text-brick">
+                          {request.action === "ADD" ? "Kërkesë për shtim" : "Kërkesë për largim"}
+                        </p>
+                        <h3 className="mt-1 font-semibold text-charcoal">
+                          {request.action === "ADD"
+                            ? `${request.requestedName} · ${request.requestedEmail}`
+                            : request.workerName ?? "Punëtor"}
+                        </h3>
+                        <p className="mt-1 text-xs text-concrete">
+                          Kërkoi: {request.managerName} · {new Date(request.createdAt).toLocaleString("sq-AL")}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {request.action === "ADD" && (
+                          <input
+                            type="password"
+                            minLength={10}
+                            maxLength={200}
+                            required
+                            aria-label={`Fjalëkalimi për ${request.requestedName ?? "punëtorin"}`}
+                            placeholder="Fjalëkalimi (min. 10)"
+                            value={workerPasswords[request.id] ?? ""}
+                            onChange={(e) => setWorkerPasswords((current) => ({ ...current, [request.id]: e.target.value }))}
+                            className="min-h-[38px] w-52 rounded-sm border border-stone-line bg-white px-3 text-xs"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleWorkerRequestReview(request.id, "APPROVED", workerPasswords[request.id])}
+                          disabled={request.action === "ADD" && (workerPasswords[request.id] ?? "").length < 10}
+                          className="min-h-[38px] rounded-sm bg-charcoal px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Aprovo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleWorkerRequestReview(request.id, "REJECTED")}
+                          className="min-h-[38px] rounded-sm border border-brick px-3 text-xs font-semibold text-brick"
+                        >
+                          Refuzo
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         )}

@@ -1,0 +1,96 @@
+import { NextResponse } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
+import { requireRole } from "@/lib/auth";
+import { getDb, isDatabaseConfigured } from "@/db";
+import { users, workerRequests } from "@/db/schema";
+import { createWorkerRequestSchema } from "@/lib/validation";
+
+export async function POST(request: Request) {
+  const session = await requireRole(["MENAGJERI"]);
+  if (!session) {
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
+  }
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "Databaza nuk është konfiguruar." }, { status: 503 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Formati i kërkesës nuk është i vlefshëm." }, { status: 400 });
+  }
+
+  const parsed = createWorkerRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Kërkesa nuk është e vlefshme." }, { status: 400 });
+  }
+
+  const db = getDb();
+  const duplicate = parsed.data.action === "ADD"
+    ? await db.select({ id: workerRequests.id }).from(workerRequests).where(and(
+        eq(workerRequests.managerId, session.userId),
+        eq(workerRequests.action, "ADD"),
+        eq(workerRequests.requestedEmail, parsed.data.email),
+        eq(workerRequests.status, "PENDING")
+      )).limit(1)
+    : await db.select({ id: workerRequests.id }).from(workerRequests).where(and(
+        eq(workerRequests.managerId, session.userId),
+        eq(workerRequests.action, "REMOVE"),
+        eq(workerRequests.workerId, parsed.data.workerId),
+        eq(workerRequests.status, "PENDING")
+      )).limit(1);
+
+  if (duplicate[0]) {
+    return NextResponse.json({ error: "Keni dërguar tashmë një kërkesë të njëjtë në pritje." }, { status: 409 });
+  }
+
+  if (parsed.data.action === "ADD") {
+    const existingUser = await db.select({ id: users.id }).from(users)
+      .where(eq(users.email, parsed.data.email)).limit(1);
+    if (existingUser[0]) {
+      return NextResponse.json({ error: "Ekziston tashmë një llogari me këtë email." }, { status: 409 });
+    }
+
+    const [created] = await db.insert(workerRequests).values({
+      managerId: session.userId,
+      action: "ADD",
+      requestedName: parsed.data.name,
+      requestedEmail: parsed.data.email,
+    }).returning();
+    return NextResponse.json({ ok: true, request: created }, { status: 201 });
+  }
+
+  const [worker] = await db.select({ id: users.id }).from(users).where(and(
+    eq(users.id, parsed.data.workerId),
+    eq(users.role, "PUNETORET"),
+    eq(users.active, true)
+  )).limit(1);
+  if (!worker) {
+    return NextResponse.json({ error: "Punëtori aktiv nuk u gjet." }, { status: 404 });
+  }
+
+  const [created] = await db.insert(workerRequests).values({
+    managerId: session.userId,
+    action: "REMOVE",
+    workerId: worker.id,
+  }).returning();
+  return NextResponse.json({ ok: true, request: created }, { status: 201 });
+}
+
+export async function GET() {
+  const session = await requireRole(["MENAGJERI"]);
+  if (!session) {
+    return NextResponse.json({ error: "Pa autorizim." }, { status: 403 });
+  }
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "Databaza nuk është konfiguruar." }, { status: 503 });
+  }
+
+  const db = getDb();
+  const rows = await db.select().from(workerRequests).where(and(
+    eq(workerRequests.managerId, session.userId),
+    eq(workerRequests.status, "PENDING")
+  )).orderBy(desc(workerRequests.createdAt));
+  return NextResponse.json({ requests: rows });
+}

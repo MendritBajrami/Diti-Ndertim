@@ -604,8 +604,14 @@ export function ManagerDashboard({
                   onChange={(e) =>
                     setSelectedProjectId(Number(e.target.value) || null)
                   }
-                  className="min-h-[40px] rounded-sm border border-stone-line bg-surface px-3 text-sm font-medium"
+                  disabled={projectsList.length === 0}
+                  className="min-h-[40px] min-w-48 rounded-sm border border-stone-line bg-surface px-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-concrete"
                 >
+                  <option value="" disabled>
+                    {projectsList.length === 0
+                      ? "Nuk ka projekte ende"
+                      : "Zgjidhni projektin..."}
+                  </option>
                   {projectsList.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.title} ({OP_LABELS[p.operationalStatus]})

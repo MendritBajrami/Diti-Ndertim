@@ -1,1 +1,27 @@
-﻿{"version":"7","dialect":"postgresql","entries":[{"idx":0,"version":"7","when":1797543461538,"tag":"0000_role_portals_init","breakpoints":true},{"idx":1,"version":"7","when":1797547000000,"tag":"0001_project_updates_images","breakpoints":true}]}
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797543461538,
+      "tag": "0000_role_portals_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797547000000,
+      "tag": "0001_project_updates_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797555394717,
+      "tag": "0002_worker_requests_and_service_07",
+      "breakpoints": true
+    }
+  ]
+}

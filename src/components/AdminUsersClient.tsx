@@ -138,6 +138,57 @@ export function AdminUsersClient({
     );
   }
 
+  function renderUserCard(u: PublicUserRow) {
+    const isSelf = u.id === currentUserId;
+    return (
+      <article
+        key={u.id}
+        className="flex flex-col justify-between gap-4 rounded-sm border border-stone-line bg-surface p-5 sm:flex-row sm:items-center"
+      >
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase">
+            <span className="rounded-sm bg-charcoal px-2 py-0.5 text-white">
+              {ROLE_LABELS[u.role]}
+            </span>
+            <span className={`rounded-sm px-2 py-0.5 ${u.active ? "bg-stone-bg text-charcoal" : "bg-brick/10 text-brick"}`}>
+              {u.active ? "Aktiv" : "I çaktivizuar"}
+            </span>
+            {isSelf && <span className="text-concrete">(Llogaria juaj)</span>}
+          </div>
+          <h2 className="mt-1.5 font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">
+            {u.name}
+          </h2>
+          <p className="text-xs text-concrete">{u.email}</p>
+        </div>
+
+        {!isSelf && (
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              aria-label={`Roli për ${u.name}`}
+              value={u.role}
+              onChange={(e) => handleRoleChange(u.id, e.target.value as UserRole)}
+              className="min-h-[38px] rounded-sm border border-stone-line bg-white px-3 text-xs font-semibold text-charcoal"
+            >
+              <option value="PUNETORET">Punëtor</option>
+              <option value="MENAGJERI">Menaxher</option>
+              <option value="SUPERADMIN">Superadmin</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => handleToggleActive(u)}
+              className={`min-h-[38px] rounded-sm border px-3 text-xs font-semibold ${u.active ? "border-brick text-brick hover:bg-brick/5" : "border-charcoal text-charcoal hover:bg-stone-bg"}`}
+            >
+              {u.active ? "Çaktivizo" : "Riaktivizo"}
+            </button>
+          </div>
+        )}
+      </article>
+    );
+  }
+
+  const workerUsers = usersList.filter((user) => user.role === "PUNETORET");
+  const otherUsers = usersList.filter((user) => user.role !== "PUNETORET");
+
   return (
     <div className="min-h-screen bg-stone-bg">
       <PortalHeader
@@ -290,68 +341,23 @@ export function AdminUsersClient({
         )}
 
         <div className="mt-6 space-y-3">
-          {usersList.map((u) => {
-            const isSelf = u.id === currentUserId;
-            return (
-              <article
-                key={u.id}
-                className="flex flex-col justify-between gap-4 rounded-sm border border-stone-line bg-surface p-5 sm:flex-row sm:items-center"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase">
-                    <span className="rounded-sm bg-charcoal px-2 py-0.5 text-white">
-                      {ROLE_LABELS[u.role]}
-                    </span>
-                    <span
-                      className={`rounded-sm px-2 py-0.5 ${
-                        u.active
-                          ? "bg-stone-bg text-charcoal"
-                          : "bg-brick/10 text-brick"
-                      }`}
-                    >
-                      {u.active ? "Aktiv" : "I çaktivizuar"}
-                    </span>
-                    {isSelf && (
-                      <span className="text-concrete">(Llogaria juaj)</span>
-                    )}
-                  </div>
-                  <h2 className="mt-1.5 font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">
-                    {u.name}
-                  </h2>
-                  <p className="text-xs text-concrete">{u.email}</p>
-                </div>
-
-                {!isSelf && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <select
-                      aria-label={`Roli për ${u.name}`}
-                      value={u.role}
-                      onChange={(e) =>
-                        handleRoleChange(u.id, e.target.value as UserRole)
-                      }
-                      className="min-h-[38px] rounded-sm border border-stone-line bg-white px-3 text-xs font-semibold text-charcoal"
-                    >
-                      <option value="PUNETORET">Punëtor</option>
-                      <option value="MENAGJERI">Menaxher</option>
-                      <option value="SUPERADMIN">Superadmin</option>
-                    </select>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(u)}
-                      className={`min-h-[38px] rounded-sm border px-3 text-xs font-semibold ${
-                        u.active
-                          ? "border-brick text-brick hover:bg-brick/5"
-                          : "border-charcoal text-charcoal hover:bg-stone-bg"
-                      }`}
-                    >
-                      {u.active ? "Çaktivizo" : "Riaktivizo"}
-                    </button>
-                  </div>
-                )}
-              </article>
-            );
-          })}
+          {otherUsers.map(renderUserCard)}
+          {workerUsers.length > 1 ? (
+            <details className="rounded-sm border border-stone-line bg-surface">
+              <summary className="flex min-h-[68px] cursor-pointer list-none items-center justify-between p-5 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="block text-xs font-semibold tracking-[0.12em] text-concrete uppercase">Punëtorët</span>
+                  <span className="mt-1 block text-sm text-charcoal">{workerUsers.length} llogari punëtorësh</span>
+                </span>
+                <span aria-hidden="true" className="text-sm font-semibold text-brick">Shfaq / Fshih</span>
+              </summary>
+              <div className="space-y-3 border-t border-stone-line p-3">
+                {workerUsers.map(renderUserCard)}
+              </div>
+            </details>
+          ) : (
+            workerUsers.map(renderUserCard)
+          )}
         </div>
       </main>
     </div>

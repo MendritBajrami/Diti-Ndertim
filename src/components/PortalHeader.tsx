@@ -33,12 +33,12 @@ export function PortalHeader({
           { href: "/admin/sherbimet", label: "Shërbimet" },
           { href: "/admin/perdoruesit", label: "Përdoruesit" },
           { href: "/menagjeri", label: "Menaxheri" },
-          { href: "/punetoret", label: "Punëtori" },
+          { href: "/admin/punetoret", label: "Punëtorët" },
         ]
       : role === "MENAGJERI"
         ? [
             { href: "/menagjeri", label: "Paneli i Menaxherit" },
-            { href: "/punetoret", label: "Punëtori" },
+            { href: "/menagjeri/punetoret", label: "Punëtorët" },
           ]
         : [{ href: "/punetoret", label: "Detyrat e mia" }];
 
