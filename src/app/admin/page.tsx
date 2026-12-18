@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { getDefaultPortalForRole, getSession } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { projects, quoteRequests, users, workerRequests } from "@/db/schema";
@@ -40,9 +40,7 @@ export default async function AdminPage() {
           .from(quoteRequests)
           .orderBy(desc(quoteRequests.createdAt)),
         db.select().from(projects).orderBy(desc(projects.createdAt)),
-        db.select().from(workerRequests)
-          .where(eq(workerRequests.status, "PENDING"))
-          .orderBy(desc(workerRequests.createdAt)),
+        db.select().from(workerRequests).orderBy(desc(workerRequests.createdAt)),
         db.select({ id: users.id, name: users.name }).from(users),
       ]);
       const nameById = Object.fromEntries(people.map((person) => [person.id, person.name]));
@@ -56,6 +54,7 @@ export default async function AdminPage() {
         workerName: request.workerId ? nameById[request.workerId] ?? "Punëtor" : null,
         requestedName: request.requestedName,
         requestedEmail: request.requestedEmail,
+        status: request.status,
         createdAt: request.createdAt,
       }));
     } catch (error) {

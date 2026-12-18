@@ -75,6 +75,8 @@ export const quoteStatusSchema = z.enum([
   "CONTACTED",
   "QUOTED",
   "COMPLETED",
+  "APPROVED",
+  "REJECTED",
 ]);
 
 export const projectOperationalStatusSchema = z.enum([

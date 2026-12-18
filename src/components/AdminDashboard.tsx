@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, Trash2, Eye, EyeOff, Pencil } from "lucide-react";
 import { type ServiceItem } from "@/config/site";
 import { PortalHeader } from "@/components/PortalHeader";
+import { RequestCategory } from "@/components/RequestCategory";
 import type {
   Project,
   ProjectImage,
@@ -12,6 +13,7 @@ import type {
   QuoteRequest,
   QuoteStatus,
   WorkerRequestAction,
+  WorkerRequestStatus,
 } from "@/db/schema";
 
 interface AdminDashboardProps {
@@ -32,6 +34,7 @@ export interface AdminWorkerRequest {
   workerName: string | null;
   requestedName: string | null;
   requestedEmail: string | null;
+  status: WorkerRequestStatus;
   createdAt: Date | string;
 }
 
@@ -40,6 +43,8 @@ const STATUS_LABELS: Record<QuoteStatus, string> = {
   CONTACTED: "E kontaktuar",
   QUOTED: "Me ofertë",
   COMPLETED: "E përfunduar",
+  APPROVED: "E aprovuar",
+  REJECTED: "E refuzuar",
 };
 
 const OPERATIONAL_LABELS: Record<ProjectOperationalStatus, string> = {
@@ -109,7 +114,7 @@ export function AdminDashboard({
       setErrorMsg(data?.error ?? "Kërkesa nuk u shqyrtua.");
       return;
     }
-    setWorkerRequests((current) => current.filter((item) => item.id !== requestId));
+    setWorkerRequests((current) => current.map((item) => item.id === requestId ? { ...item, status } : item));
     setFeedback(status === "APPROVED" ? "Kërkesa për punëtor u miratua." : "Kërkesa për punëtor u refuzua.");
   }
 
@@ -457,7 +462,7 @@ export function AdminDashboard({
         {activeTab === "quotes" && (
           <section className="mt-6">
             <div className="flex flex-wrap items-center gap-2">
-              {(["ALL", "NEW", "CONTACTED", "QUOTED", "COMPLETED"] as const).map(
+              {(["ALL", "NEW", "CONTACTED", "QUOTED", "COMPLETED", "APPROVED", "REJECTED"] as const).map(
                 (st) => (
                   <button
                     key={st}
@@ -482,7 +487,11 @@ export function AdminDashboard({
             ) : (
               <div className="mt-6 grid gap-6 lg:grid-cols-12">
                 <div className="space-y-3 lg:col-span-7">
-                  {filteredQuotes.map((quote) => (
+                  {(["APPROVED", "REJECTED", "OTHER"] as const).map((category) => (
+                  <RequestCategory key={category} title={category === "APPROVED" ? "Kërkesat e aprovuara" : category === "REJECTED" ? "Kërkesat e refuzuara" : "Kërkesat në shqyrtim / të tjera"}>
+                  {filteredQuotes.filter((quote) => category === "OTHER"
+                    ? quote.status !== "APPROVED" && quote.status !== "REJECTED"
+                    : quote.status === category).map((quote) => (
                     <article
                       key={quote.id}
                       className={`rounded-sm border bg-surface p-4 transition-colors ${
@@ -522,6 +531,8 @@ export function AdminDashboard({
                         </button>
                       </div>
                     </article>
+                  ))}
+                  </RequestCategory>
                   ))}
                 </div>
 
@@ -590,7 +601,7 @@ export function AdminDashboard({
                           className="mt-2 block min-h-[42px] w-full rounded-sm border border-stone-line bg-white px-3 text-sm text-charcoal"
                         >
                           {(
-                            ["NEW", "CONTACTED", "QUOTED", "COMPLETED"] as const
+                            ["NEW", "CONTACTED", "QUOTED", "COMPLETED", "APPROVED", "REJECTED"] as const
                           ).map((st) => (
                             <option key={st} value={st}>
                               {st} — {STATUS_LABELS[st]}
@@ -951,7 +962,11 @@ export function AdminDashboard({
               </div>
             ) : (
               <div className="mt-6 space-y-3">
-                {projectsList.map((project) => (
+                {(["COMPLETED", "INCOMPLETE"] as const).map((group) => (
+                <RequestCategory key={group} title={group === "COMPLETED" ? "Projektet e përfunduara" : "Projektet e papërfunduara"}>
+                {projectsList.filter((project) => group === "COMPLETED"
+                  ? project.operationalStatus === "COMPLETED"
+                  : project.operationalStatus !== "COMPLETED").map((project) => (
                   <article
                     key={project.id}
                     className="flex flex-col justify-between gap-4 rounded-sm border border-stone-line bg-surface p-5 sm:flex-row sm:items-center"
@@ -1044,6 +1059,8 @@ export function AdminDashboard({
                     </div>
                   </article>
                 ))}
+                </RequestCategory>
+                ))}
               </div>
             )}
           </section>
@@ -1054,13 +1071,13 @@ export function AdminDashboard({
             <h2 className="font-[family-name:var(--font-manrope)] text-lg font-bold text-charcoal">
               Kërkesat për shtim ose largim të punëtorëve
             </h2>
-            {workerRequests.length === 0 ? (
+            {workerRequests.every((request) => request.status !== "PENDING") ? (
               <p className="mt-4 rounded-sm border border-stone-line bg-surface p-6 text-sm text-concrete">
                 Nuk ka kërkesa për punëtorë në pritje.
               </p>
             ) : (
               <ul className="mt-4 space-y-3">
-                {workerRequests.map((request) => (
+                {workerRequests.filter((request) => request.status === "PENDING").map((request) => (
                   <li key={request.id} className="rounded-sm border border-stone-line bg-surface p-5">
                     <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
                       <div>
@@ -1107,6 +1124,20 @@ export function AdminDashboard({
                 ))}
               </ul>
             )}
+            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+              {(["APPROVED", "REJECTED"] as const).map((status) => (
+                <RequestCategory key={status} title={status === "APPROVED" ? "Kërkesat për punëtorë të aprovuara" : "Kërkesat për punëtorë të refuzuara"}>
+                  {workerRequests.filter((request) => request.status === status).map((request) => (
+                    <article key={request.id} className="rounded-sm border border-stone-line p-4">
+                      <p className="text-xs font-semibold uppercase text-brick">{request.action === "ADD" ? "Shtim punëtori" : "Largim punëtori"}</p>
+                      <h3 className="mt-1 font-semibold text-charcoal">{request.action === "ADD" ? request.requestedName ?? "Punëtor" : request.workerName ?? "Punëtor"}</h3>
+                      {request.action === "ADD" && <p className="text-sm text-concrete">{request.requestedEmail}</p>}
+                      <p className="mt-1 text-xs text-concrete">Kërkoi: {request.managerName} · {new Date(request.createdAt).toLocaleString("sq-AL")}</p>
+                    </article>
+                  ))}
+                </RequestCategory>
+              ))}
+            </div>
           </section>
         )}
       </main>

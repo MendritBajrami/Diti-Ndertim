@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Plus, UserRound, UserRoundX } from "lucide-react";
 import { PortalHeader } from "@/components/PortalHeader";
+import { RequestCategory } from "@/components/RequestCategory";
 
 interface ManagerWorkerRequest {
   id: number;
@@ -11,6 +12,7 @@ interface ManagerWorkerRequest {
   workerId: number | null;
   requestedName: string | null;
   requestedEmail: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
 }
 
 interface ManagerWorkersClientProps {
@@ -36,7 +38,7 @@ export function ManagerWorkersClient({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const pendingRemovalIds = new Set(
-    pendingRequests.filter((request) => request.action === "REMOVE")
+    pendingRequests.filter((request) => request.status === "PENDING" && request.action === "REMOVE")
       .map((request) => request.workerId)
   );
 
@@ -164,16 +166,29 @@ export function ManagerWorkersClient({
           )}
         </section>
 
-        {pendingRequests.some((request) => request.action === "ADD") && (
+        {pendingRequests.some((request) => request.status === "PENDING" && request.action === "ADD") && (
           <section className="mt-8 rounded-sm border border-stone-line bg-surface p-5">
             <h2 className="font-[family-name:var(--font-manrope)] text-base font-bold text-charcoal">Kërkesat për shtim në pritje</h2>
             <ul className="mt-3 space-y-2 text-sm text-concrete">
-              {pendingRequests.filter((request) => request.action === "ADD").map((request) => (
+              {pendingRequests.filter((request) => request.status === "PENDING" && request.action === "ADD").map((request) => (
                 <li key={request.id}>{request.requestedName} · {request.requestedEmail}</li>
               ))}
             </ul>
           </section>
         )}
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          {(["APPROVED", "REJECTED"] as const).map((status) => (
+            <RequestCategory key={status} title={status === "APPROVED" ? "Kërkesat e aprovuara" : "Kërkesat e refuzuara"}>
+              {pendingRequests.filter((request) => request.status === status).map((request) => (
+                <article key={request.id} className="rounded-sm border border-stone-line p-4">
+                  <p className="text-xs font-semibold uppercase text-brick">Kërkesë për {request.action === "ADD" ? "shtim" : "largim"}</p>
+                  <h3 className="mt-1 font-semibold text-charcoal">{request.action === "ADD" ? request.requestedName ?? "Punëtor" : `Punëtor #${request.workerId}`}</h3>
+                  {request.action === "ADD" && <p className="text-sm text-concrete">{request.requestedEmail}</p>}
+                </article>
+              ))}
+            </RequestCategory>
+          ))}
+        </div>
       </main>
     </div>
   );

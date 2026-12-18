@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Plus } from "lucide-react";
 import { type ServiceItem } from "@/config/site";
 import { PortalHeader } from "@/components/PortalHeader";
+import { RequestCategory } from "@/components/RequestCategory";
 import type {
   Project,
   ProjectAssignment,
@@ -552,8 +553,16 @@ export function ManagerDashboard({
         )}
 
         {tab === "quotes" && (
-          <section className="mt-6 space-y-3">
-            {quotes.map((q) => (
+          <section className="mt-6 space-y-4">
+            {([
+              { title: "Kërkesat e aprovuara", status: "APPROVED" },
+              { title: "Kërkesat e refuzuara", status: "REJECTED" },
+              { title: "Kërkesat e tjera", status: "OTHER" },
+            ] as const).map((category) => (
+            <RequestCategory key={category.status} title={category.title}>
+            {quotes.filter((quote) => category.status === "OTHER"
+              ? quote.status !== "APPROVED" && quote.status !== "REJECTED"
+              : quote.status === category.status).map((q) => (
               <article
                 key={q.id}
                 className="flex flex-col justify-between gap-4 rounded-sm border border-stone-line bg-surface p-5 sm:flex-row sm:items-center"
@@ -575,7 +584,7 @@ export function ManagerDashboard({
                   }
                   className="min-h-[40px] rounded-sm border border-stone-line bg-white px-3 text-xs font-semibold"
                 >
-                  {(["NEW", "CONTACTED", "QUOTED", "COMPLETED"] as const).map(
+                  {(["NEW", "CONTACTED", "QUOTED", "COMPLETED", "APPROVED", "REJECTED"] as const).map(
                     (st) => (
                       <option key={st} value={st}>
                         {st}
@@ -584,6 +593,8 @@ export function ManagerDashboard({
                   )}
                 </select>
               </article>
+            ))}
+            </RequestCategory>
             ))}
           </section>
         )}

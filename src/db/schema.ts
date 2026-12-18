@@ -42,6 +42,8 @@ export const quoteStatusEnum = pgEnum("quote_status", [
   "CONTACTED",
   "QUOTED",
   "COMPLETED",
+  "APPROVED",
+  "REJECTED",
 ]);
 
 export type QuoteStatus = (typeof quoteStatusEnum.enumValues)[number];

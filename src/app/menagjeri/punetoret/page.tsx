@@ -26,6 +26,7 @@ export default async function ManagerWorkersPage() {
     workerId: number | null;
     requestedName: string | null;
     requestedEmail: string | null;
+    status: "PENDING" | "APPROVED" | "REJECTED";
   }[] = [];
   if (isDatabaseConfigured()) {
     const db = getDb();
@@ -34,10 +35,8 @@ export default async function ManagerWorkersPage() {
         .from(users)
         .where(and(eq(users.role, "PUNETORET"), eq(users.active, true)))
         .orderBy(users.name),
-      db.select().from(workerRequests).where(and(
-        eq(workerRequests.managerId, session.userId),
-        eq(workerRequests.status, "PENDING")
-      )).orderBy(desc(workerRequests.createdAt)),
+      db.select().from(workerRequests).where(eq(workerRequests.managerId, session.userId))
+        .orderBy(desc(workerRequests.createdAt)),
     ]);
     workers = workerRows;
     pendingRequests = requestRows.map((request) => ({
@@ -46,6 +45,7 @@ export default async function ManagerWorkersPage() {
       workerId: request.workerId,
       requestedName: request.requestedName,
       requestedEmail: request.requestedEmail,
+      status: request.status,
     }));
   }
 
