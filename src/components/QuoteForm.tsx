@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { SERVICES, type ServiceItem } from "@/config/site";
-import { isValidKosovoMobilePhone, quoteRequestSchema } from "@/lib/validation";
+import { isValidKosovoPhoneNumber, quoteRequestSchema } from "@/lib/validation";
 
 interface QuoteFormProps {
   defaultService?: string;
@@ -286,10 +286,10 @@ export function QuoteForm({
               setFieldErrors((current) => ({ ...current, phone: undefined }));
             }}
             onBlur={() => {
-              if (phone.trim() && !isValidKosovoMobilePhone(phone)) {
+              if (phone.trim() && !isValidKosovoPhoneNumber(phone)) {
                 setFieldErrors((current) => ({
                   ...current,
-                  phone: "Shkruani numër mobil të Kosovës me formatin 044 123 456 ose +383 44 123 456.",
+                  phone: "Shkruani numër fiks ose mobil të Kosovës, p.sh. 044 123 456 ose 038 123 456.",
                 }));
               }
             }}
@@ -298,7 +298,7 @@ export function QuoteForm({
             className="mt-1.5 block min-h-[44px] w-full rounded-sm border border-stone-line bg-white px-3.5 py-2 text-sm text-charcoal placeholder:text-concrete/70"
             placeholder="p.sh. 044 123 456 ose +383 44 123 456"
           />
-          <p className="mt-1 text-xs text-concrete">Pranohen numrat mobilë 043–049 me 6 shifra pas prefiksit.</p>
+          <p className="mt-1 text-xs text-concrete">Mobilë: 043–049 · Fiksë: 028, 029, 038, 039, 0280, 0290, 0390 · Specialë: 0800–0802 dhe 9x0.</p>
           {fieldErrors.phone && (
             <p id="error-phone" className="mt-1.5 text-xs font-medium text-brick">
               {fieldErrors.phone}
