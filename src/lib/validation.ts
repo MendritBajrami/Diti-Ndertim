@@ -5,37 +5,30 @@ function normalizeText(value: string): string {
 }
 
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const kosovoPhoneRegex = /^(?:\+383(?:4[3-9]\d{6}|(?:28|29|38|39)\d{6}|(?:280|290|390)\d{5,6}|80[0-2]\d{5}|9\d0\d{5})|(?:04[3-9]\d{6}|0(?:28|29|38|39)\d{6}|0(?:280|290|390)\d{5,6}|080[0-2]\d{5}|09\d0\d{5}))$/;
+const kosovoMobilePrefixes = "43|44|45|46|48|49";
+const kosovoLocalPhoneRegex = new RegExp(`^0(?:${kosovoMobilePrefixes})\\d{6}$`);
+const kosovoInternationalPhoneRegex = new RegExp(`^\\+383(?:${kosovoMobilePrefixes})\\d{6}$`);
+const internationalPhoneRegex = /^\+(?!383)\d{8,15}$/;
 
 function normalizeKosovoPhoneNumber(value: string): string {
   let compact = value.trim().replace(/[\s()./-]/g, "");
   if (compact.startsWith("00")) compact = `+${compact.slice(2)}`;
   if (compact.startsWith("383")) compact = `+${compact}`;
-  if (/^\+3830(?:4[3-9]|28|29|38|39|280|290|390|80[0-2]|9\d0)\d/.test(compact)) {
+  if (/^\+3830(?:43|44|45|46|48|49)\d{6}$/.test(compact)) {
     compact = `${compact.slice(0, 4)}${compact.slice(5)}`;
   }
-  if (kosovoPhoneRegex.test(compact)) {
-    const international = compact.startsWith("+383");
-    const nationalNumber = compact.slice(international ? 4 : 1);
-    const areaCodeLength = /^(?:280|290|390)/.test(nationalNumber)
-      ? 3
-      : /^(?:4[3-9]|28|29|38|39)/.test(nationalNumber)
-        ? 2
-        : 0;
-    if (areaCodeLength) {
-      const areaCode = nationalNumber.slice(0, areaCodeLength);
-      const subscriber = nationalNumber.slice(areaCodeLength);
-      const splitAt = subscriber.length === 6 ? 3 : 2;
-      const groupedSubscriber = `${subscriber.slice(0, splitAt)} ${subscriber.slice(splitAt)}`;
-      const prefix = international ? `+383 ${areaCode}` : `0${areaCode}`;
-      return `${prefix} ${groupedSubscriber}`;
-    }
-  }
+  if (kosovoLocalPhoneRegex.test(compact))
+    return `${compact.slice(0, 3)} ${compact.slice(3, 6)} ${compact.slice(6)}`;
+  if (kosovoInternationalPhoneRegex.test(compact))
+    return `+383 ${compact.slice(4, 6)} ${compact.slice(6, 9)} ${compact.slice(9)}`;
   return compact;
 }
 
 export function isValidKosovoPhoneNumber(value: string): boolean {
-  return kosovoPhoneRegex.test(normalizeKosovoPhoneNumber(value).replace(/[\s()-]/g, ""));
+  const compact = normalizeKosovoPhoneNumber(value).replace(/[\s()-]/g, "");
+  return kosovoLocalPhoneRegex.test(compact)
+    || kosovoInternationalPhoneRegex.test(compact)
+    || internationalPhoneRegex.test(compact);
 }
 
 export const userRoleSchema = z.enum(["SUPERADMIN", "MENAGJERI", "PUNETORET"]);
@@ -62,7 +55,7 @@ export const quoteRequestSchema = z.object({
     .transform(normalizeKosovoPhoneNumber)
     .refine(
       isValidKosovoPhoneNumber,
-      "Përdorni numër fiks ose mobil të Kosovës me prefiks dhe gjatësi të vlefshme, p.sh. 044 123 456, 038 123 456 ose +383 38 123 456."
+      "Përdorni një nga prefikset mobile të Kosovës (043, 044, 045, 046, 048, 049) me 6 shifra pas tij, ose numër ndërkombëtar me + dhe 8–15 shifra."
     ),
   location: z
     .string()
